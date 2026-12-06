@@ -15,14 +15,16 @@ feita para praticar k6. Ela roda em container local e no CI, então os testes nu
 
 ```mermaid
 flowchart LR
-    PR[Pull Request / push] --> GA[GitHub Actions]
-    GA --> TC[Typecheck TS]
-    TC --> K6[k6 smoke test]
-    GA -. service container .-> QP[(QuickPizza :3333)]
-    K6 -->|HTTP| QP
-    K6 --> R1[Resumo no job]
-    K6 --> R2[JUnit no PR]
-    K6 --> R3[Dashboard HTML - artifact]
+    PR[Pull Request / push] --> SM[smoke.yml]
+    SM --> TC[Typecheck TS]
+    TC --> RUN
+    AG[Agendamento / manual] --> PF[performance.yml]
+    PF --> PL[Planejar: quais testes]
+    PL --> RUN[k6-run.yml - reutilizável]
+    RUN -. service container .-> QP[(QuickPizza :3333)]
+    RUN --> R1[Resumo no job]
+    RUN --> R2[JUnit como check]
+    RUN --> R3[Dashboard HTML - artifact]
 ```
 
 ## Jornada testada
@@ -220,12 +222,51 @@ k6 run -e BASE_URL=https://quickpizza.grafana.com -e DURATION=10s src/tests/smok
 
 ## CI/CD
 
-O workflow [`smoke.yml`](.github/workflows/smoke.yml) roda em todo PR, em push na `main` e manualmente:
+Três workflows, sem passos duplicados:
 
-1. **Typecheck** do TypeScript
-2. Sobe o QuickPizza como *service container* e espera ele responder
-3. Roda o smoke test. Se um threshold falhar, o k6 sai com código 99 e o job falha
-4. Publica a tabela de resultados no resumo do job, o JUnit como check no PR e o dashboard HTML como artifact
+| Workflow | Quando roda | O que faz |
+|---|---|---|
+| [`k6-run.yml`](.github/workflows/k6-run.yml) | chamado pelos outros dois (`workflow_call`) | sobe o QuickPizza como *service container*, roda **um** teste k6 e publica resumo, JUnit e dashboard |
+| [`smoke.yml`](.github/workflows/smoke.yml) | todo PR, push na `main`, manual | typecheck → smoke test |
+| [`performance.yml`](.github/workflows/performance.yml) | agendado e manual | load, stress, spike e soak |
+
+**Agendamento do `performance.yml`:**
+
+| Gatilho | Testes | Por quê |
+|---|---|---|
+| diário, 03:00 (Brasília) | load | ~7 min; pega regressão de performance no dia seguinte |
+| domingo, 04:00 (Brasília) | spike, stress, soak | ~45 min juntos; caros demais para rodar todo dia |
+| manual (`workflow_dispatch`) | o tipo escolhido | com `rate` opcional, para investigar ou calibrar |
+
+Decisões:
+
+- **Carga não roda em PR.** Os testes são longos e gastam minutos de CI. O PR roda só o smoke, que barra o grosso
+  das regressões em ~1 min.
+- **Um runner por teste.** Os testes do domingo rodam em paralelo, via `matrix`, mas cada job tem runner e container
+  próprios, então um não interfere no outro. `fail-fast: false` garante que um teste falhando não cancela os outros.
+- **Stress é exploratório.** Ele existe para achar o limite, então falhar no degrau mais alto é o resultado esperado.
+  O step do k6 tolera **só o código 99** (threshold que falhou): a tabela por degrau vai para o resumo e o artifact,
+  mas o job não fica vermelho. Qualquer outra falha (script quebrado, alvo recusado, `RATE` inválido) continua
+  quebrando, porque um stress que não testou nada não pode passar por "exploratório ok". O JUnit do stress só
+  gera anotações (`annotate_only`), sem check run, para não deixar o commit da `main` vermelho nos disparos agendados.
+  Um vermelho que aparece sempre deixa de ser sinal. Load, spike e soak continuam quebrando o pipeline.
+- **`RATE` do CI vem da variável do repositório `K6_RATE`.** O runner do GitHub tem capacidade diferente da
+  máquina local, e a variável permite recalibrar sem mudar código. Prioridade: input manual > `K6_RATE` > padrão do código.
+  **Enquanto `K6_RATE` não existir, os disparos agendados são pulados** (com aviso no job `plan`): sem calibração,
+  o resultado não diria nada sobre regressão. O disparo manual funciona sempre, e é com ele que se calibra.
+- **Sem `concurrency`:** como cada teste tem runner e container próprios, execuções simultâneas não interferem.
+  Um grupo de concorrência só serializaria execuções, e o GitHub mantém apenas uma execução pendente por grupo
+  (a terceira cancela a que esperava), o que poderia descartar um disparo sem aviso.
+- **Cron com verificação:** o job `plan` identifica o gatilho comparando o horário do cron. Um horário que ele não
+  conhece faz o job falhar, em vez de rodar a suíte errada em silêncio.
+- **Inatividade:** em repositório público, o GitHub desativa workflows agendados depois de 60 dias sem atividade
+  no repositório. Se o agendamento parar, reative em *Actions → Performance Tests (k6) → Enable workflow*.
+
+**Calibrar o runner:** dispare o stress manualmente (*Actions → Performance Tests (k6) → Run workflow*, teste
+`stress`). O resumo mostra p(95) e erros por degrau. Escolha como `RATE` uma carga de ~1/3 da capacidade
+saudável e crie a variável: `gh variable set K6_RATE --body <valor>`.
+
+Em todos os casos, um threshold que falha faz o k6 sair com código 99 e o job falhar (exceto no stress).
 
 ## Como usei IA
 

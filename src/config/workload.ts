@@ -16,7 +16,8 @@
  * ou `RATE=abc` param o teste com uma mensagem clara, em vez de virar NaN ou erro obscuro.
  */
 function parseRate(raw: string | undefined): number {
-  const value = Number(raw ?? 20);
+  // Vazio = padrão: no CI, RATE chega como "" quando a variável do repositório não existe
+  const value = Number(raw?.trim() || 20);
   if (!Number.isInteger(value) || value < 1) {
     throw new Error(`RATE inválido: "${raw}". Use um inteiro >= 1 (iterações por segundo).`);
   }
