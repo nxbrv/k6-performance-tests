@@ -91,6 +91,31 @@ O workflow [`smoke.yml`](.github/workflows/smoke.yml) roda em todo PR, em push n
 3. Roda o smoke test. Se um threshold falhar, o k6 sai com código 99 e o job falha
 4. Publica a tabela de resultados no resumo do job, o JUnit como check no PR e o dashboard HTML como artifact
 
+## Como usei IA
+
+Este projeto foi desenvolvido em par com o [Claude Code](https://claude.com/claude-code), por isso o Claude
+aparece como coautor nos commits. Uso IA da mesma forma que usaria no dia a dia de um time: para ganhar
+velocidade, sem abrir mão de entender e responder por cada decisão.
+
+**O que ficou comigo:**
+
+- **Escopo e estratégia de teste:** quais tipos de teste fazer, que pergunta cada um responde e a ordem do roadmap.
+- **Critérios de aceite:** os thresholds são SLOs que eu defini e consigo justificar (tabela acima), incluindo a
+  regra de negócio `vegetarian_violations == 0`.
+- **Regras do projeto:** o [`CLAUDE.md`](CLAUDE.md) define arquitetura, convenções e limites. Por exemplo,
+  carga só roda contra o container local, nunca contra a instância pública do QuickPizza.
+- **Revisão:** nada entra sem passar por typecheck, rodar o teste alterado e eu ler o diff.
+
+**O que a IA acelerou:**
+
+- Escrever o código a partir das decisões acima (cliente HTTP, cenários, relatórios, workflow).
+- Pesquisar e comparar opções do k6 (executors, thresholds, métricas customizadas).
+- Revisar o código e apontar inconsistências.
+
+Um objetivo do projeto também é **aprender**: o `CLAUDE.md` pede que toda decisão nova de k6 venha explicada,
+para que eu consiga defender cada linha. As justificativas dos critérios de aceite neste README são
+resultado direto disso.
+
 ## Roadmap
 
 - [x] **Fase 1:** smoke test, thresholds, relatórios e pipeline no PR
