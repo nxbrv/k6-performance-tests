@@ -2,6 +2,7 @@ import { Options } from 'k6/options';
 import { baseThresholds } from '../config/thresholds.ts';
 import { BASE_RATE, vuPool } from '../config/workload.ts';
 import { login } from '../lib/client.ts';
+import { ensureLocalTarget } from '../lib/guards.ts';
 import { buildSummary } from '../lib/summary.ts';
 import { pizzaFlow } from '../scenarios/pizza-flow.ts';
 
@@ -22,7 +23,8 @@ export const options: Options = {
       ...vuPool(BASE_RATE),
       stages: [
         { target: BASE_RATE, duration: '1m' }, // aquecimento
-        { target: BASE_RATE, duration: __ENV.DURATION || '5m' }, // platô: é aqui que se mede
+        // PLATEAU_DURATION, e não DURATION: aqui é só o platô; no smoke e no soak, DURATION é o total
+        { target: BASE_RATE, duration: __ENV.PLATEAU_DURATION || '5m' }, // platô: é aqui que se mede
         { target: 0, duration: '30s' }, // desaceleração
       ],
     },
@@ -36,6 +38,7 @@ export const options: Options = {
 };
 
 export function setup(): { token: string } {
+  ensureLocalTarget();
   return { token: login() };
 }
 

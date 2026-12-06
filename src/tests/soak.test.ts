@@ -2,6 +2,7 @@ import { Options } from 'k6/options';
 import { baseThresholds } from '../config/thresholds.ts';
 import { BASE_RATE, vuPool } from '../config/workload.ts';
 import { login } from '../lib/client.ts';
+import { ensureLocalTarget } from '../lib/guards.ts';
 import { buildSummary } from '../lib/summary.ts';
 import { pizzaFlow } from '../scenarios/pizza-flow.ts';
 
@@ -32,6 +33,7 @@ export const options: Options = {
 };
 
 export function setup(): { token: string } {
+  ensureLocalTarget();
   return { token: login() };
 }
 

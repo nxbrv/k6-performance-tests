@@ -1,7 +1,8 @@
 import { Options } from 'k6/options';
-import { baseThresholds } from '../config/thresholds.ts';
-import { BASE_RATE, rate, vuPool } from '../config/workload.ts';
+import { businessThresholds, forScenario, slos } from '../config/thresholds.ts';
+import { BASE_RATE, rate, stagesDuration, vuPool } from '../config/workload.ts';
 import { login } from '../lib/client.ts';
+import { ensureLocalTarget } from '../lib/guards.ts';
 import { buildSummary } from '../lib/summary.ts';
 import { pizzaFlow } from '../scenarios/pizza-flow.ts';
 
@@ -19,6 +20,13 @@ import { pizzaFlow } from '../scenarios/pizza-flow.ts';
 // (6,5% de erros), mas o sistema se recupera assim que ele passa: ver README.
 const PEAK = rate(3);
 
+const spikeStages = [
+  { target: BASE_RATE, duration: '30s' }, // carga normal
+  { target: PEAK, duration: '10s' }, // pico súbito
+  { target: PEAK, duration: '1m' }, // sustenta o pico
+  { target: BASE_RATE, duration: '10s' }, // pico acaba
+];
+
 export const options: Options = {
   scenarios: {
     pico: {
@@ -26,16 +34,12 @@ export const options: Options = {
       startRate: BASE_RATE,
       timeUnit: '1s',
       ...vuPool(PEAK),
-      stages: [
-        { target: BASE_RATE, duration: '30s' }, // carga normal
-        { target: PEAK, duration: '10s' }, // pico súbito
-        { target: PEAK, duration: '1m' }, // sustenta o pico
-        { target: BASE_RATE, duration: '10s' }, // pico acaba
-      ], // total: 1m50s
+      stages: spikeStages,
     },
     recuperacao: {
       executor: 'constant-arrival-rate',
-      startTime: '1m50s', // começa quando o pico termina
+      // Calculado a partir dos stages: se o pico mudar, a recuperação continua logo depois dele
+      startTime: `${stagesDuration(spikeStages)}s`,
       rate: BASE_RATE,
       timeUnit: '1s',
       duration: '1m',
@@ -43,20 +47,24 @@ export const options: Options = {
     },
   },
   thresholds: {
-    ...baseThresholds,
-    // Visão geral (pico incluído): latência pode subir, mas erro tem limite
-    http_req_duration: ['p(95)<3000'],
-    'http_req_duration{name:POST /api/pizza}': ['p(95)<3500'],
-    pizza_recommendation_duration: ['p(95)<3500'],
-    http_req_failed: ['rate<0.05'],
-    checks: ['rate>0.95'],
-    // Recuperação: de volta à carga normal, o SLO normal tem que valer de novo
-    'http_req_duration{scenario:recuperacao}': ['p(95)<800'],
-    'http_req_failed{scenario:recuperacao}': ['rate<0.01'],
+    ...businessThresholds,
+    // Pico: latência pode subir, mas erro tem limite. Filtrado por scenario para que a
+    // carga normal antes e depois não dilua o pico.
+    ...forScenario('pico', {
+      http_req_duration: ['p(95)<3000'],
+      'http_req_duration{name:POST /api/pizza}': ['p(95)<3500'],
+      pizza_recommendation_duration: ['p(95)<3500'],
+      http_req_failed: ['rate<0.05'],
+      checks: ['rate>0.95'],
+    }),
+    // Recuperação: de volta à carga normal, TODOS os SLOs normais têm que valer de novo,
+    // e o gerador tem que conseguir entregar a carga (sem iteração descartada)
+    ...forScenario('recuperacao', { ...slos, dropped_iterations: ['count==0'] }),
   },
 };
 
 export function setup(): { token: string } {
+  ensureLocalTarget();
   return { token: login() };
 }
 

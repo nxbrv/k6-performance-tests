@@ -66,7 +66,7 @@ Todos reutilizam a mesma jornada (`pizzaFlow`); o que muda é o perfil de carga 
 |---|---|---|---|
 | **smoke** | `constant-vus` | 2 VUs por 30s | O sistema e o script funcionam? |
 | **load** | `ramping-arrival-rate` | rampa até a taxa base, platô de 5 min | Cumpre os SLOs na carga normal? |
-| **stress** | `ramping-arrival-rate` | degraus de 1x, 2x, 3x e 4x a taxa base | Onde começa a degradar? Degrada com controle? |
+| **stress** | `ramping-arrival-rate` (um scenario por degrau) | degraus de 1x, 2x, 3x e 4x a taxa base | Onde começa a degradar? Degrada com controle? |
 | **spike** | `ramping-arrival-rate` + `constant-arrival-rate` | salto para 3x em 10s, depois volta ao normal | Sobrevive ao pico? Se recupera depois? |
 | **soak** | `constant-arrival-rate` | taxa base constante por 30 min | Degrada com o tempo (vazamento, pool, disco)? |
 
@@ -86,14 +86,22 @@ poderia passar medindo menos carga do que prometeu.
 ### Critérios por tipo
 
 - **load / soak:** os mesmos SLOs do smoke, mais `dropped_iterations == 0`.
-- **stress:** latência relaxada (p(95) < 2 s), erros < 5% e um **disjuntor**: se os erros passarem de 10%,
-  `abortOnFail` encerra o teste (após 30s de `delayAbortEval`), porque o sistema já quebrou.
+- **stress:** cada degrau é um scenario próprio (encadeado com `startTime`) e tem seus próprios critérios:
+  latência relaxada (p(95) < 2 s), erros < 5% e um **disjuntor**: se os erros passarem de 10% **no degrau**,
+  `abortOnFail` encerra o teste, porque o sistema já quebrou.
 - **spike:** visão geral relaxada (p(95) < 3 s, erros < 5%) e o SLO normal valendo de novo na fase de
   recuperação, via thresholds com a tag de scenario (`http_req_duration{scenario:recuperacao}`).
+  Os critérios relaxados também são filtrados (`{scenario:pico}`), para a carga normal não diluir o pico.
+
+**Por que filtrar por scenario?** Um threshold sem filtro é avaliado sobre o acumulado do teste inteiro.
+Num teste com fases de carga diferentes, as fases tranquilas diluem a fase pesada. O helper `forScenario()`
+(em `src/config/thresholds.ts`) reescreve `http_req_duration` como `http_req_duration{scenario:degrau_4x}`.
 
 ### Calibração da carga base
 
-Medido no QuickPizza local (container com 4 CPUs; k6 na mesma máquina), com o stress em degraus:
+Medido no QuickPizza local (container com 4 CPUs), com o stress em degraus. O k6 roda na mesma máquina
+e disputa CPU com o app: nos degraus altos, isso pode inflar a latência medida. Por isso o teto de VUs é 2x
+o estimado, e não mais.
 
 | Carga | p(95) | Erros | Leitura |
 |---|---|---|---|
@@ -111,9 +119,21 @@ Consequências no desenho dos testes:
 - **stress** vai até 4x (80 it/s) para atravessar o ponto de quebra.
 - **spike** usa 3x (60 it/s). Com 4x, o pico gera 6,5% de erros e o teste falha, mas a fase de
   recuperação volta a p(95) ~100 ms e 0% de erros logo em seguida: o sistema não absorve o pico, mas também não fica degradado.
-- **Pegadinha do stress:** o threshold é avaliado sobre o teste inteiro. Os degraus saudáveis diluem os 6%
-  de erros do degrau de 4x para 1,7% no total, e o teste passa. Threshold global responde "o teste foi aceitável?";
-  para saber **onde** quebrou, leia a curva por degrau no dashboard HTML.
+- **Diluição no stress (corrigida):** na primeira versão, o stress era um scenario só, com thresholds globais.
+  Como o k6 avalia o acumulado, os degraus saudáveis diluíam os 6% de erros do degrau de 4x para 1,7% no total,
+  e o teste passava. Pelo mesmo motivo, o disjuntor de 10% só dispararia com ~30% de erros no último degrau.
+  Agora cada degrau é um scenario com thresholds próprios, e o resumo aponta exatamente onde o sistema quebrou:
+
+  | Degrau | p(95) | Erros | Checks | Resultado |
+  |---|---|---|---|---|
+  | `degrau_1x` (20 it/s) | 102 ms | 0% | 100% | ✅ |
+  | `degrau_2x` (40 it/s) | 103 ms | 0% | 100% | ✅ |
+  | `degrau_3x` (60 it/s) | 135 ms | 0% | 100% | ✅ |
+  | `degrau_4x` (80 it/s) | 1,16 s | 4,7% | 93% | ❌ checks < 95% |
+
+  O stress **falha por padrão nesta máquina**, e isso é o resultado: o sistema não suporta 4x a carga normal
+  com menos de 5% de falhas funcionais. Os erros do degrau incluem a rampa de 30s (de 60 para 80 it/s): no platô
+  de 80 it/s a taxa fica em 6,1–6,6%, mas o degrau inteiro fecha em 4,7%. O disjuntor (10%) não precisou disparar.
 
 Em outro hardware (como o runner do GitHub Actions) a capacidade muda: recalibre com `-e RATE=...`.
 
@@ -163,15 +183,19 @@ npm run app:down
 ```
 
 Load, stress, spike e soak geram também `reports/<teste>-dashboard.html`. Eles rodam **só contra o
-container local**, nunca contra a instância pública do QuickPizza.
+container local**, nunca contra a instância pública do QuickPizza. Isso não depende só de disciplina:
+o `setup()` desses testes chama `ensureLocalTarget()`, que interrompe o teste antes da primeira requisição
+se `BASE_URL` não for `localhost`. Para um alvo remoto seu (ex.: homologação), use `-e ALLOW_REMOTE=true`.
 
 Variáveis para ajustar a carga:
 
 | Variável | Padrão | Usada em |
 |---|---|---|
 | `RATE` | `20` | carga base em iterações/s (load, stress, spike, soak) |
-| `DURATION` | `30s` / `5m` / `30m` | smoke / platô do load / soak |
+| `DURATION` | `30s` / `30m` | duração total do smoke / do soak |
+| `PLATEAU_DURATION` | `5m` | platô do load (sem contar a rampa) |
 | `STEP_DURATION` | `2m` | duração de cada degrau do stress |
+| `ALLOW_REMOTE` | - | `true` libera testes de carga contra `BASE_URL` não local |
 
 ```bash
 k6 run -e RATE=30 -e STEP_DURATION=1m src/tests/stress.test.ts
