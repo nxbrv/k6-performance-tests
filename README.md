@@ -117,9 +117,38 @@ Consequências no desenho dos testes:
 
 Em outro hardware (como o runner do GitHub Actions) a capacidade muda: recalibre com `-e RATE=...`.
 
+### Resultado do soak (30 min)
+
+Carga base (20 it/s ≈ 60 req/s) por 30 min, cerca de 108 mil requisições. **Passou em todos os thresholds.**
+
+| Janela | p(95) | Máx | Erros |
+|---|---|---|---|
+| 0–5 min | 101 ms | 242 ms | 0% |
+| 5–10 min | 104 ms | 1,1 s | 0% |
+| 10–15 min | 102 ms | 383 ms | 0% |
+| 15–20 min | 102 ms | 194 ms | 0% |
+| 20–25 min | 102 ms | 914 ms | 0% |
+| 25–30 min | 104 ms | 1,7 s | 0,04% |
+
+- **Sem degradação ao longo do tempo:** o p(95) ficou entre 101 e 104 ms do início ao fim, sem iterações descartadas.
+  É isso que o soak existe para verificar.
+- **As 7 falhas (0,006%) aconteceram no mesmo segundo.** O `POST /api/pizza` depende de chamadas internas
+  (validação do token em `/api/users/token/authenticate` e busca de ingredientes). Nesse segundo, a validação,
+  que normalmente leva ~0,1 ms, chegou a 770 ms, e as chamadas internas estouraram o timeout de ~1 s.
+- **Achado:** o app respondeu **`401` (não autorizado) a um problema de lentidão**. O token era válido, já que as
+  outras ~36 mil iterações usaram o mesmo. Um status errado manda quem investiga atrás de um problema de
+  autenticação que não existe. O esperado seria um `5xx` (ex.: `503` ou `504`).
+- **Picos isolados de latência** (1,1 s, 914 ms, 1,7 s) têm o mesmo perfil e provavelmente são engasgos do host:
+  o k6 e o container dividem a mesma máquina. Não tratei como defeito do app sem reproduzir num ambiente isolado.
+- **Memória do container:** subiu de forma linear, de 54,8 MB para 63,5 MB (~0,3 MB/min), com CPU estável (~46%).
+  O teste gravou dezenas de milhares de avaliações e recomendações no banco do app, então o crescimento é
+  compatível com o volume de dados. Para separar vazamento de dado acumulado seria preciso um soak mais
+  longo ou medir quanto cada registro ocupa.
+
 ## Como rodar
 
 Pré-requisitos: [k6](https://grafana.com/docs/k6/latest/set-up/install-k6/), Docker e Node 20+ (Node só para o typecheck).
+Sem Docker, o Podman funciona: `podman run -d --rm --name quickpizza -p 3333:3333 ghcr.io/grafana/quickpizza-local:latest`.
 
 ```bash
 npm install
