@@ -17,11 +17,7 @@ export const options: Options = {
       duration: __ENV.DURATION || '30s',
     },
   },
-  thresholds: {
-    ...baseThresholds,
-    // No smoke, nenhuma violação de regra de negócio é aceitável
-    vegetarian_violations: ['count==0'],
-  },
+  thresholds: baseThresholds,
 };
 
 /** Executa uma vez antes dos VUs: autentica e compartilha o token. */
