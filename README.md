@@ -39,7 +39,8 @@ A autenticação é feita uma vez no `setup()` e o token é compartilhado com os
 src/
 ├── config/
 │   ├── environments.ts    # BASE_URL e credenciais via variáveis de ambiente
-│   └── thresholds.ts      # SLOs / critérios de aceite
+│   ├── thresholds.ts      # SLOs / critérios de aceite
+│   └── workload.ts        # carga base (RATE) e dimensionamento de VUs
 ├── data/
 │   └── pizza-restrictions.json   # massa de dados
 ├── lib/
@@ -50,8 +51,71 @@ src/
 ├── scenarios/
 │   └── pizza-flow.ts      # jornada do usuário (reutilizada por todos os testes)
 └── tests/
-    └── smoke.test.ts
+    ├── smoke.test.ts
+    ├── load.test.ts
+    ├── stress.test.ts
+    ├── spike.test.ts
+    └── soak.test.ts
 ```
+
+## Tipos de teste
+
+Todos reutilizam a mesma jornada (`pizzaFlow`); o que muda é o perfil de carga e o critério de aceite.
+
+| Teste | Executor | Perfil de carga | Pergunta que responde |
+|---|---|---|---|
+| **smoke** | `constant-vus` | 2 VUs por 30s | O sistema e o script funcionam? |
+| **load** | `ramping-arrival-rate` | rampa até a taxa base, platô de 5 min | Cumpre os SLOs na carga normal? |
+| **stress** | `ramping-arrival-rate` | degraus de 1x, 2x, 3x e 4x a taxa base | Onde começa a degradar? Degrada com controle? |
+| **spike** | `ramping-arrival-rate` + `constant-arrival-rate` | salto para 3x em 10s, depois volta ao normal | Sobrevive ao pico? Se recupera depois? |
+| **soak** | `constant-arrival-rate` | taxa base constante por 30 min | Degrada com o tempo (vazamento, pool, disco)? |
+
+### Por que taxa de chegada (modelo aberto)?
+
+Com executors de VUs (`constant-vus`, `ramping-vus`), cada VU espera a resposta antes de começar
+a próxima iteração. Se o servidor fica lento, o teste **gera menos carga sozinho** e a degradação fica escondida.
+Com executors de taxa de chegada, o k6 inicia N iterações por segundo independentemente do tempo de resposta,
+como usuários reais, que não param de chegar porque o site está lento.
+
+A unidade é **iterações por segundo** (uma iteração = jornada completa = 3 requisições). A carga base
+é `RATE` (padrão 20 it/s ≈ 60 req/s). O pool de VUs é estimado pela Lei de Little
+(`VUs = taxa × duração da iteração`, ~4s aqui) com folga. Se faltar VU, o k6 descarta a iteração e
+registra em `dropped_iterations`, que no load e no soak é threshold (`count==0`): sem isso, o teste
+poderia passar medindo menos carga do que prometeu.
+
+### Critérios por tipo
+
+- **load / soak:** os mesmos SLOs do smoke, mais `dropped_iterations == 0`.
+- **stress:** latência relaxada (p(95) < 2 s), erros < 5% e um **disjuntor**: se os erros passarem de 10%,
+  `abortOnFail` encerra o teste (após 30s de `delayAbortEval`), porque o sistema já quebrou.
+- **spike:** visão geral relaxada (p(95) < 3 s, erros < 5%) e o SLO normal valendo de novo na fase de
+  recuperação, via thresholds com a tag de scenario (`http_req_duration{scenario:recuperacao}`).
+
+### Calibração da carga base
+
+Medido no QuickPizza local (container com 4 CPUs; k6 na mesma máquina), com o stress em degraus:
+
+| Carga | p(95) | Erros | Leitura |
+|---|---|---|---|
+| 20 it/s (60 req/s) | ~100 ms | 0% | carga normal: **`RATE` padrão** |
+| 40 it/s (120 req/s) | ~105 ms | 0% | folgado |
+| 60 it/s (180 req/s) | ~140 ms | 0% | perto do limite |
+| ~66 it/s (200 req/s) | ~670 ms | 0,8% | joelho da curva |
+| 80 it/s (226 req/s) | ~1,2 s | 6% | saturado |
+
+Os erros são todos `500` no `POST /api/pizza`: sob saturação, a chamada interna que salva a recomendação
+(`/api/internal/recommendations`) estoura o timeout. `quotes` e `ratings` não falham.
+
+Consequências no desenho dos testes:
+
+- **stress** vai até 4x (80 it/s) para atravessar o ponto de quebra.
+- **spike** usa 3x (60 it/s). Com 4x, o pico gera 6,5% de erros e o teste falha, mas a fase de
+  recuperação volta a p(95) ~100 ms e 0% de erros logo em seguida: o sistema não absorve o pico, mas também não fica degradado.
+- **Pegadinha do stress:** o threshold é avaliado sobre o teste inteiro. Os degraus saudáveis diluem os 6%
+  de erros do degrau de 4x para 1,7% no total, e o teste passa. Threshold global responde "o teste foi aceitável?";
+  para saber **onde** quebrou, leia a curva por degrau no dashboard HTML.
+
+Em outro hardware (como o runner do GitHub Actions) a capacidade muda: recalibre com `-e RATE=...`.
 
 ## Como rodar
 
@@ -62,7 +126,26 @@ npm install
 npm run app:up            # sobe o QuickPizza em http://localhost:3333
 npm run test:smoke        # roda o smoke test
 npm run test:smoke:dashboard   # o mesmo, gerando reports/smoke-dashboard.html
+npm run test:load         # ~7 min
+npm run test:stress       # ~12 min
+npm run test:spike        # ~3 min
+npm run test:soak         # ~30 min
 npm run app:down
+```
+
+Load, stress, spike e soak geram também `reports/<teste>-dashboard.html`. Eles rodam **só contra o
+container local**, nunca contra a instância pública do QuickPizza.
+
+Variáveis para ajustar a carga:
+
+| Variável | Padrão | Usada em |
+|---|---|---|
+| `RATE` | `20` | carga base em iterações/s (load, stress, spike, soak) |
+| `DURATION` | `30s` / `5m` / `30m` | smoke / platô do load / soak |
+| `STEP_DURATION` | `2m` | duração de cada degrau do stress |
+
+```bash
+k6 run -e RATE=30 -e STEP_DURATION=1m src/tests/stress.test.ts
 ```
 
 Para rodar contra outro ambiente:
@@ -119,7 +202,7 @@ resultado direto disso.
 ## Roadmap
 
 - [x] **Fase 1:** smoke test, thresholds, relatórios e pipeline no PR
-- [ ] **Fase 2:** testes de load, stress, spike e soak com `scenarios` e executors de taxa de chegada
+- [x] **Fase 2:** testes de load, stress, spike e soak com `scenarios` e executors de taxa de chegada
 - [ ] **Fase 3:** workflow agendado/manual escolhendo o tipo de teste
 - [ ] **Fase 4:** observabilidade com Prometheus + Grafana via Docker Compose
 - [ ] **Fase 5:** relatórios publicados no GitHub Pages e análise dos resultados neste README

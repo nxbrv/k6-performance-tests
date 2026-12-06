@@ -33,6 +33,7 @@ npm install
 npm run app:up                 # sobe o QuickPizza
 npm run test:smoke             # smoke test
 npm run test:smoke:dashboard   # + relatório HTML em reports/
+npm run test:load              # também test:stress, test:spike, test:soak (com dashboard)
 npm run typecheck              # tsc --noEmit
 k6 run -e BASE_URL=<url> -e DURATION=10s src/tests/smoke.test.ts
 ```
@@ -45,6 +46,8 @@ Antes de dar um trabalho como pronto: `npm run typecheck` e rodar o teste altera
   (scenarios + thresholds), `setup()`, a função default e `handleSummary`.
 - `src/scenarios/`: jornadas do usuário, **reutilizadas por todos os tipos de teste**.
   Um teste novo reaproveita `pizzaFlow` em vez de duplicar requisições.
+- `src/config/workload.ts`: carga base (`RATE`, em iterações/s) e `vuPool()` para dimensionar VUs
+  dos executors de taxa de chegada. Load, stress, spike e soak usam arrival-rate (modelo aberto).
 - `src/config/thresholds.ts`: SLOs base. Testes específicos fazem spread de `baseThresholds` e acrescentam os seus.
 - `src/lib/client.ts`: toda requisição passa pelo `api`, sempre com a tag `name` (`"MÉTODO /rota"`),
   que é usada em thresholds por endpoint.
@@ -53,7 +56,7 @@ Antes de dar um trabalho como pronto: `npm run typecheck` e rodar o teste altera
 - Dados de teste em `src/data/*.json`, carregados com `SharedArray`.
 - k6 roda `.ts` nativamente, então os imports locais **terminam em `.ts`**
   (o `tsconfig` tem `allowImportingTsExtensions`).
-- Configuração por `__ENV` (`BASE_URL`, `DURATION`, `QP_USERNAME`, `QP_PASSWORD`, `REPORTS_DIR`), nunca fixa no código.
+- Configuração por `__ENV` (`BASE_URL`, `DURATION`, `RATE`, `STEP_DURATION`, `QP_USERNAME`, `QP_PASSWORD`, `REPORTS_DIR`), nunca fixa no código.
 - Código, comentários, nomes de checks, README e commits em **português**.
 
 ## Gotchas
@@ -70,7 +73,7 @@ typecheck → QuickPizza como service container → smoke test → resumo Markdo
 ## Roadmap
 
 - [x] Fase 1: smoke test, thresholds, relatórios e pipeline no PR
-- [ ] Fase 2: load, stress, spike e soak com `scenarios` (incluir executors de taxa de chegada, como `ramping-arrival-rate`)
+- [x] Fase 2: load, stress, spike e soak com `scenarios` (incluir executors de taxa de chegada, como `ramping-arrival-rate`)
 - [ ] Fase 3: workflow agendado/manual escolhendo o tipo de teste
 - [ ] Fase 4: observabilidade com Prometheus + Grafana no Docker Compose
 - [ ] Fase 5: relatórios no GitHub Pages e análise dos resultados no README

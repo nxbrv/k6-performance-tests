@@ -8,6 +8,10 @@
     "app:down": "docker compose down",
     "test:smoke": "k6 run src/tests/smoke.test.ts",
     "test:smoke:dashboard": "K6_WEB_DASHBOARD=true K6_WEB_DASHBOARD_EXPORT=reports/smoke-dashboard.html k6 run src/tests/smoke.test.ts",
+    "test:load": "K6_WEB_DASHBOARD=true K6_WEB_DASHBOARD_EXPORT=reports/load-dashboard.html k6 run src/tests/load.test.ts",
+    "test:stress": "K6_WEB_DASHBOARD=true K6_WEB_DASHBOARD_EXPORT=reports/stress-dashboard.html k6 run src/tests/stress.test.ts",
+    "test:spike": "K6_WEB_DASHBOARD=true K6_WEB_DASHBOARD_EXPORT=reports/spike-dashboard.html k6 run src/tests/spike.test.ts",
+    "test:soak": "K6_WEB_DASHBOARD=true K6_WEB_DASHBOARD_EXPORT=reports/soak-dashboard.html k6 run src/tests/soak.test.ts",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {

@@ -13,4 +13,6 @@ export const baseThresholds = {
   'http_req_duration{name:POST /api/pizza}': ['p(95)<1000'],
   // Métrica customizada (ver src/lib/metrics.ts)
   pizza_recommendation_duration: ['p(95)<1000'],
+  // Regra de negócio vale em qualquer volume: nenhuma pizza vegetariana com carne
+  vegetarian_violations: ['count==0'],
 };
