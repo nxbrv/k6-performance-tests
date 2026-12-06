@@ -70,8 +70,13 @@ Antes de dar um trabalho como pronto: `npm run typecheck` e rodar o teste altera
 
 ## CI/CD
 
-`.github/workflows/smoke.yml` roda em PR, em push na `main` e manualmente (`workflow_dispatch` com `duration`):
-typecheck → QuickPizza como service container → smoke test → resumo Markdown no job + JUnit como check + artifact `k6-smoke-reports`.
+- `.github/workflows/k6-run.yml`: reutilizável (`workflow_call`). Roda **um** teste k6 contra o QuickPizza em
+  service container → resumo Markdown no job + JUnit como check + artifact `k6-<teste>-reports`.
+  Input `exploratory: true` aplica `continue-on-error` no step do k6.
+- `.github/workflows/smoke.yml`: PR, push na `main` e manual (`duration`). Typecheck → `k6-run.yml` com smoke.
+- `.github/workflows/performance.yml`: load diário (cron `0 6 * * *`); spike, stress e soak aos domingos
+  (`0 7 * * 0`); manual escolhendo o teste e o `rate`. Um job `plan` monta a `matrix` a partir do gatilho.
+  Stress é exploratório. `RATE` vem de input > variável do repositório `K6_RATE` > padrão do código.
 
 ## Roadmap
 
@@ -81,5 +86,5 @@ typecheck → QuickPizza como service container → smoke test → resumo Markdo
 - [ ] Fase 4: observabilidade com Prometheus + Grafana no Docker Compose
 - [ ] Fase 5: relatórios no GitHub Pages e análise dos resultados no README
 
-Pendência conhecida: as actions do workflow (checkout, setup-node, upload-artifact, action-junit-report)
-geram aviso de depreciação do Node 20. Vale atualizar para as versões mais recentes.
+Pendência conhecida: calibrar `K6_RATE` (variável do repositório) para o runner do GitHub. Só dá para
+disparar o `performance.yml` manualmente depois que ele estiver na `main`.

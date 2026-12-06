@@ -1,0 +1,97 @@
+# Workflow reutilizável: roda UM teste k6 contra o QuickPizza em service container
+# e publica os resultados. Chamado pelo smoke.yml (PR) e pelo performance.yml (agendado/manual).
+name: k6 run (reutilizável)
+
+on:
+  workflow_call:
+    inputs:
+      test:
+        description: 'Tipo de teste: smoke, load, stress, spike ou soak'
+        type: string
+        required: true
+      rate:
+        description: 'Carga base em iterações/s (vazio = padrão do código)'
+        type: string
+        default: ''
+      duration:
+        description: 'DURATION do k6 (vazio = padrão do teste)'
+        type: string
+        default: ''
+      exploratory:
+        description: 'Se true, threshold que falha não quebra o job (resultado vira relatório)'
+        type: boolean
+        default: false
+      timeout-minutes:
+        type: number
+        default: 20
+
+permissions:
+  contents: read
+  checks: write # para publicar o resultado JUnit como check
+
+jobs:
+  run:
+    name: k6 ${{ inputs.test }}
+    runs-on: ubuntu-latest
+    timeout-minutes: ${{ inputs.timeout-minutes }}
+
+    # Aplicação alvo sobe como container ao lado do job: teste isolado e reproduzível.
+    # Cada job tem runner e container próprios, então testes em paralelo não interferem entre si.
+    services:
+      quickpizza:
+        image: ghcr.io/grafana/quickpizza-local:latest
+        ports:
+          - 3333:3333
+
+    env:
+      BASE_URL: http://localhost:3333
+      RATE: ${{ inputs.rate }}
+      DURATION: ${{ inputs.duration }}
+      K6_WEB_DASHBOARD: 'true'
+      K6_WEB_DASHBOARD_EXPORT: reports/${{ inputs.test }}-dashboard.html
+      K6_NO_COLOR: 'true'
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Aguardar a aplicação ficar pronta
+        run: |
+          for i in $(seq 1 30); do
+            curl -sf "$BASE_URL/api/quotes" > /dev/null && echo "App pronta" && exit 0
+            sleep 2
+          done
+          echo "App não respondeu a tempo" && exit 1
+
+      - uses: grafana/setup-k6-action@v1
+
+      # DURATION e RATE vazios caem no padrão do código (ver src/config/workload.ts)
+      - name: Rodar ${{ inputs.test }} test
+        id: k6
+        continue-on-error: ${{ inputs.exploratory }}
+        run: k6 run src/tests/${{ inputs.test }}.test.ts
+
+      - name: Resumo no GitHub Actions
+        if: always()
+        run: |
+          {
+            if [ "${{ inputs.exploratory }}" = "true" ]; then
+              echo "> **Teste exploratório:** threshold que falha não quebra o job. Leia o resultado por degrau abaixo."
+              echo
+            fi
+            cat "reports/${{ inputs.test }}-summary.md"
+          } >> "$GITHUB_STEP_SUMMARY" || true
+
+      - name: Publicar resultado JUnit
+        if: always()
+        uses: mikepenz/action-junit-report@v6
+        with:
+          report_paths: reports/${{ inputs.test }}-junit.xml
+          check_name: k6 ${{ inputs.test }} — thresholds
+
+      - name: Salvar relatórios
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: k6-${{ inputs.test }}-reports
+          path: reports/
+          retention-days: 14

@@ -15,14 +15,16 @@ feita para praticar k6. Ela roda em container local e no CI, então os testes nu
 
 ```mermaid
 flowchart LR
-    PR[Pull Request / push] --> GA[GitHub Actions]
-    GA --> TC[Typecheck TS]
-    TC --> K6[k6 smoke test]
-    GA -. service container .-> QP[(QuickPizza :3333)]
-    K6 -->|HTTP| QP
-    K6 --> R1[Resumo no job]
-    K6 --> R2[JUnit no PR]
-    K6 --> R3[Dashboard HTML - artifact]
+    PR[Pull Request / push] --> SM[smoke.yml]
+    SM --> TC[Typecheck TS]
+    TC --> RUN
+    AG[Agendamento / manual] --> PF[performance.yml]
+    PF --> PL[Planejar: quais testes]
+    PL --> RUN[k6-run.yml - reutilizável]
+    RUN -. service container .-> QP[(QuickPizza :3333)]
+    RUN --> R1[Resumo no job]
+    RUN --> R2[JUnit como check]
+    RUN --> R3[Dashboard HTML - artifact]
 ```
 
 ## Jornada testada
@@ -220,12 +222,37 @@ k6 run -e BASE_URL=https://quickpizza.grafana.com -e DURATION=10s src/tests/smok
 
 ## CI/CD
 
-O workflow [`smoke.yml`](.github/workflows/smoke.yml) roda em todo PR, em push na `main` e manualmente:
+Três workflows, sem passos duplicados:
 
-1. **Typecheck** do TypeScript
-2. Sobe o QuickPizza como *service container* e espera ele responder
-3. Roda o smoke test. Se um threshold falhar, o k6 sai com código 99 e o job falha
-4. Publica a tabela de resultados no resumo do job, o JUnit como check no PR e o dashboard HTML como artifact
+| Workflow | Quando roda | O que faz |
+|---|---|---|
+| [`k6-run.yml`](.github/workflows/k6-run.yml) | chamado pelos outros dois (`workflow_call`) | sobe o QuickPizza como *service container*, roda **um** teste k6 e publica resumo, JUnit e dashboard |
+| [`smoke.yml`](.github/workflows/smoke.yml) | todo PR, push na `main`, manual | typecheck → smoke test |
+| [`performance.yml`](.github/workflows/performance.yml) | agendado e manual | load, stress, spike e soak |
+
+**Agendamento do `performance.yml`:**
+
+| Gatilho | Testes | Por quê |
+|---|---|---|
+| diário, 03:00 (Brasília) | load | ~7 min; pega regressão de performance no dia seguinte |
+| domingo, 04:00 (Brasília) | spike, stress, soak | ~45 min juntos; caros demais para rodar todo dia |
+| manual (`workflow_dispatch`) | o tipo escolhido | com `rate` opcional, para investigar ou calibrar |
+
+Decisões:
+
+- **Carga não roda em PR.** Os testes são longos e gastam minutos de CI. O PR roda só o smoke, que barra o grosso
+  das regressões em ~1 min.
+- **Um runner por teste.** Os testes do domingo rodam em paralelo, via `matrix`, mas cada job tem runner e container
+  próprios, então um não interfere no outro. `fail-fast: false` garante que um teste falhando não cancela os outros.
+- **Stress é exploratório.** Ele existe para achar o limite, então falhar no degrau mais alto é o resultado esperado.
+  O step do k6 usa `continue-on-error`: a tabela por degrau vai para o resumo e o artifact, mas o job não fica vermelho.
+  Um vermelho que aparece sempre deixa de ser sinal. Load, spike e soak continuam quebrando o pipeline.
+- **`RATE` do CI vem da variável do repositório `K6_RATE`.** O runner do GitHub tem capacidade diferente da
+  máquina local, e a variável permite recalibrar sem mudar código. Prioridade: input manual > `K6_RATE` > padrão do código.
+- **Concorrência:** uma execução nova do mesmo teste espera a anterior, em vez de cancelá-la. Um soak de
+  30 min não é interrompido por um disparo manual.
+
+Em todos os casos, um threshold que falha faz o k6 sair com código 99 e o job falhar (exceto no stress).
 
 ## Como usei IA
 

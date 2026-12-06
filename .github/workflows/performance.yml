@@ -1,0 +1,70 @@
+# Testes de carga (load, stress, spike, soak): agendados e sob demanda.
+# Não rodam em PR: são longos (até ~30 min) e consomem minutos de CI. O PR roda só o smoke.
+name: Performance Tests (k6)
+
+on:
+  schedule:
+    - cron: '0 6 * * *' # diário, 03:00 em Brasília: load, pega regressão cedo
+    - cron: '0 7 * * 0' # domingo, 04:00 em Brasília: spike, stress e soak
+  workflow_dispatch:
+    inputs:
+      test:
+        description: 'Tipo de teste'
+        type: choice
+        options: [load, stress, spike, soak]
+        default: load
+      rate:
+        description: 'Carga base em iterações/s (vazio = variável K6_RATE do repositório ou padrão do código)'
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+  checks: write
+
+# Duas execuções do mesmo teste na mesma ref esperam uma pela outra, em vez de cancelar:
+# um soak de 30 min não deve ser interrompido por um disparo manual.
+concurrency:
+  group: performance-${{ github.ref }}-${{ inputs.test || github.event.schedule }}
+  cancel-in-progress: false
+
+jobs:
+  # Decide quais testes rodar a partir do gatilho
+  plan:
+    name: Planejar
+    runs-on: ubuntu-latest
+    outputs:
+      tests: ${{ steps.pick.outputs.tests }}
+    steps:
+      - id: pick
+        env:
+          EVENT: ${{ github.event_name }}
+          SCHEDULE: ${{ github.event.schedule }}
+          INPUT_TEST: ${{ inputs.test }}
+        run: |
+          if [ "$EVENT" = "workflow_dispatch" ]; then
+            tests="[\"$INPUT_TEST\"]"
+          elif [ "$SCHEDULE" = "0 6 * * *" ]; then
+            tests='["load"]'
+          else
+            tests='["spike","stress","soak"]'
+          fi
+          echo "Testes: $tests"
+          echo "tests=$tests" >> "$GITHUB_OUTPUT"
+
+  run:
+    name: ${{ matrix.test }}
+    needs: plan
+    strategy:
+      fail-fast: false # um teste falhando não cancela os outros
+      matrix:
+        test: ${{ fromJSON(needs.plan.outputs.tests) }}
+    uses: ./.github/workflows/k6-run.yml
+    with:
+      test: ${{ matrix.test }}
+      # Prioridade: input manual > variável do repositório (calibrada para o runner) > padrão do código
+      rate: ${{ inputs.rate || vars.K6_RATE || '' }}
+      # Stress é exploratório: existe para achar o limite, então falhar no degrau mais alto é
+      # o resultado esperado. Ele vira relatório (resumo + artifact) sem deixar o job vermelho.
+      exploratory: ${{ matrix.test == 'stress' }}
+      timeout-minutes: ${{ matrix.test == 'soak' && 45 || 20 }}
