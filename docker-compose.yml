@@ -1,0 +1,7 @@
+# Aplicação alvo dos testes: QuickPizza, app de demonstração da Grafana feita para praticar k6.
+# Rodar localmente evita gerar carga em serviços de terceiros.
+services:
+  quickpizza:
+    image: ghcr.io/grafana/quickpizza-local:latest
+    ports:
+      - "3333:3333"

@@ -1,0 +1,17 @@
+{
+  "name": "k6-performance-tests",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Testes de performance com k6 + TypeScript integrados ao GitHub Actions",
+  "scripts": {
+    "app:up": "docker compose up -d quickpizza",
+    "app:down": "docker compose down",
+    "test:smoke": "k6 run src/tests/smoke.test.ts",
+    "test:smoke:dashboard": "K6_WEB_DASHBOARD=true K6_WEB_DASHBOARD_EXPORT=reports/smoke-dashboard.html k6 run src/tests/smoke.test.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/k6": "^1.0.0",
+    "typescript": "^5.6.0"
+  }
+}

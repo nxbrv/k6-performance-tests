@@ -1,0 +1,86 @@
+name: Smoke Test (k6)
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      duration:
+        description: 'Duração do teste (ex.: 30s, 1m)'
+        default: '30s'
+
+permissions:
+  contents: read
+  checks: write # para publicar o resultado JUnit no PR
+
+concurrency:
+  group: smoke-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  typecheck:
+    name: Typecheck
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+
+  smoke:
+    name: Smoke test
+    needs: typecheck
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    # Aplicação alvo sobe como container ao lado do job: teste 100% isolado e reproduzível
+    services:
+      quickpizza:
+        image: ghcr.io/grafana/quickpizza-local:latest
+        ports:
+          - 3333:3333
+
+    env:
+      BASE_URL: http://localhost:3333
+      K6_WEB_DASHBOARD: 'true'
+      K6_WEB_DASHBOARD_EXPORT: reports/smoke-dashboard.html
+      K6_NO_COLOR: 'true'
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Aguardar a aplicação ficar pronta
+        run: |
+          for i in $(seq 1 30); do
+            curl -sf "$BASE_URL/api/quotes" > /dev/null && echo "App pronta" && exit 0
+            sleep 2
+          done
+          echo "App não respondeu a tempo" && exit 1
+
+      - uses: grafana/setup-k6-action@v1
+
+      - name: Rodar smoke test
+        run: k6 run -e DURATION=${{ inputs.duration || '30s' }} src/tests/smoke.test.ts
+
+      - name: Resumo no GitHub Actions
+        if: always()
+        run: cat reports/smoke-summary.md >> "$GITHUB_STEP_SUMMARY" || true
+
+      - name: Publicar resultado JUnit
+        if: always()
+        uses: mikepenz/action-junit-report@v5
+        with:
+          report_paths: reports/smoke-junit.xml
+          check_name: k6 smoke — thresholds
+
+      - name: Salvar relatórios
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: k6-smoke-reports
+          path: reports/
+          retention-days: 14

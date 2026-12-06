@@ -1,0 +1,6 @@
+[
+  { "profile": "sem-restricao", "maxCaloriesPerSlice": 1000, "mustBeVegetarian": false, "excludedIngredients": [], "excludedTools": [], "maxNumberOfToppings": 6, "minNumberOfToppings": 2 },
+  { "profile": "vegetariano", "maxCaloriesPerSlice": 800, "mustBeVegetarian": true, "excludedIngredients": [], "excludedTools": [], "maxNumberOfToppings": 5, "minNumberOfToppings": 2 },
+  { "profile": "sem-pepperoni", "maxCaloriesPerSlice": 1000, "mustBeVegetarian": false, "excludedIngredients": ["Pepperoni"], "excludedTools": [], "maxNumberOfToppings": 5, "minNumberOfToppings": 1 },
+  { "profile": "leve", "maxCaloriesPerSlice": 600, "mustBeVegetarian": false, "excludedIngredients": [], "excludedTools": ["Knife"], "maxNumberOfToppings": 3, "minNumberOfToppings": 1 }
+]
