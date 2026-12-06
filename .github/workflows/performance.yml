@@ -3,6 +3,7 @@
 name: Performance Tests (k6)
 
 on:
+  # Ao mudar um horário aqui, mude também no job `plan`, que identifica o gatilho pelo cron
   schedule:
     - cron: '0 6 * * *' # diário, 03:00 em Brasília: load, pega regressão cedo
     - cron: '0 7 * * 0' # domingo, 04:00 em Brasília: spike, stress e soak
@@ -22,11 +23,10 @@ permissions:
   contents: read
   checks: write
 
-# Duas execuções do mesmo teste na mesma ref esperam uma pela outra, em vez de cancelar:
-# um soak de 30 min não deve ser interrompido por um disparo manual.
-concurrency:
-  group: performance-${{ github.ref }}-${{ inputs.test || github.event.schedule }}
-  cancel-in-progress: false
+# Sem `concurrency`: cada teste roda no próprio runner, com o próprio container, então
+# execuções simultâneas não interferem entre si. Um grupo de concorrência só serviria para
+# serializar execuções, e o GitHub mantém apenas UMA pendente por grupo (a terceira cancela
+# a que estava esperando), o que poderia descartar um disparo sem aviso.
 
 jobs:
   # Decide quais testes rodar a partir do gatilho
@@ -41,13 +41,23 @@ jobs:
           EVENT: ${{ github.event_name }}
           SCHEDULE: ${{ github.event.schedule }}
           INPUT_TEST: ${{ inputs.test }}
+          K6_RATE: ${{ vars.K6_RATE }}
         run: |
           if [ "$EVENT" = "workflow_dispatch" ]; then
             tests="[\"$INPUT_TEST\"]"
+          elif [ -z "$K6_RATE" ]; then
+            # Sem calibração para o runner, o agendado rodaria com o RATE da máquina local e
+            # falharia (ou passaria com folga demais) sem dizer nada sobre regressão.
+            echo "::warning::Variável K6_RATE não definida: agendamento pulado até calibrar o runner (ver README)."
+            tests='[]'
           elif [ "$SCHEDULE" = "0 6 * * *" ]; then
             tests='["load"]'
-          else
+          elif [ "$SCHEDULE" = "0 7 * * 0" ]; then
             tests='["spike","stress","soak"]'
+          else
+            # Cron mudado em on.schedule e não aqui: falha alto em vez de rodar a suíte errada
+            echo "::error::Agendamento desconhecido: '$SCHEDULE'. Atualize o job plan."
+            exit 1
           fi
           echo "Testes: $tests"
           echo "tests=$tests" >> "$GITHUB_OUTPUT"
@@ -55,6 +65,8 @@ jobs:
   run:
     name: ${{ matrix.test }}
     needs: plan
+    # Matrix vazia é erro no GitHub Actions: pula o job quando não há teste a rodar
+    if: needs.plan.outputs.tests != '[]'
     strategy:
       fail-fast: false # um teste falhando não cancela os outros
       matrix:
@@ -64,7 +76,8 @@ jobs:
       test: ${{ matrix.test }}
       # Prioridade: input manual > variável do repositório (calibrada para o runner) > padrão do código
       rate: ${{ inputs.rate || vars.K6_RATE || '' }}
-      # Stress é exploratório: existe para achar o limite, então falhar no degrau mais alto é
-      # o resultado esperado. Ele vira relatório (resumo + artifact) sem deixar o job vermelho.
+      # Stress é exploratório: existe para achar o limite, então threshold falhando no degrau
+      # mais alto é o resultado esperado. Vira relatório (resumo + artifact) sem deixar o job
+      # vermelho. Só o código 99 é tolerado: erro de script continua quebrando (ver k6-run.yml).
       exploratory: ${{ matrix.test == 'stress' }}
       timeout-minutes: ${{ matrix.test == 'soak' && 45 || 20 }}

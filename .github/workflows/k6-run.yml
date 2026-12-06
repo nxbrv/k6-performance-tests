@@ -56,7 +56,7 @@ jobs:
 
       - name: Aguardar a aplicação ficar pronta
         run: |
-          for i in $(seq 1 30); do
+          for _ in $(seq 1 30); do
             curl -sf "$BASE_URL/api/quotes" > /dev/null && echo "App pronta" && exit 0
             sleep 2
           done
@@ -64,21 +64,39 @@ jobs:
 
       - uses: grafana/setup-k6-action@v1
 
-      # DURATION e RATE vazios caem no padrão do código (ver src/config/workload.ts)
+      # DURATION e RATE vazios caem no padrão do código (ver src/config/workload.ts).
+      # Em teste exploratório, só o código 99 (threshold que falhou, inclusive por abortOnFail)
+      # é tolerado. Qualquer outra falha (script quebrado = 107, alvo recusado pelo
+      # ensureLocalTarget, RATE inválido, k6 que nem rodou) continua quebrando o job:
+      # um stress que não testou nada não pode aparecer como "exploratório ok".
+      # Inputs entram via env, nunca interpolados no script (boa prática contra injeção).
       - name: Rodar ${{ inputs.test }} test
         id: k6
-        continue-on-error: ${{ inputs.exploratory }}
-        run: k6 run src/tests/${{ inputs.test }}.test.ts
+        env:
+          TEST: ${{ inputs.test }}
+          EXPLORATORY: ${{ inputs.exploratory }}
+        run: |
+          set +e
+          k6 run "src/tests/$TEST.test.ts"
+          code=$?
+          if [ "$code" -eq 99 ] && [ "$EXPLORATORY" = "true" ]; then
+            echo "::warning::Thresholds falharam (esperado em teste exploratório). Veja o resultado por degrau no resumo."
+            exit 0
+          fi
+          exit "$code"
 
       - name: Resumo no GitHub Actions
         if: always()
+        env:
+          TEST: ${{ inputs.test }}
+          EXPLORATORY: ${{ inputs.exploratory }}
         run: |
           {
-            if [ "${{ inputs.exploratory }}" = "true" ]; then
+            if [ "$EXPLORATORY" = "true" ]; then
               echo "> **Teste exploratório:** threshold que falha não quebra o job. Leia o resultado por degrau abaixo."
               echo
             fi
-            cat "reports/${{ inputs.test }}-summary.md"
+            cat "reports/$TEST-summary.md"
           } >> "$GITHUB_STEP_SUMMARY" || true
 
       - name: Publicar resultado JUnit
@@ -87,6 +105,10 @@ jobs:
         with:
           report_paths: reports/${{ inputs.test }}-junit.xml
           check_name: k6 ${{ inputs.test }} — thresholds
+          # Em teste exploratório, não cria check run: um check "failure" iria para o commit
+          # da main nos disparos agendados e a deixaria vermelha. O resultado fica no resumo,
+          # nas anotações e no artifact.
+          annotate_only: ${{ inputs.exploratory }}
 
       - name: Salvar relatórios
         if: always()
