@@ -83,12 +83,9 @@ Antes de dar um trabalho como pronto: `npm run typecheck` e rodar o teste altera
 
 - [x] Fase 1: smoke test, thresholds, relatórios e pipeline no PR
 - [x] Fase 2: load, stress, spike e soak com `scenarios` (incluir executors de taxa de chegada, como `ramping-arrival-rate`)
-- [ ] Fase 3: workflow agendado/manual escolhendo o tipo de teste
+- [x] Fase 3: workflow agendado/manual escolhendo o tipo de teste
 - [ ] Fase 4: observabilidade com Prometheus + Grafana no Docker Compose
 - [ ] Fase 5: relatórios no GitHub Pages e análise dos resultados no README
 
-Pendência conhecida (Fase 3, pós-merge): o agendamento fica desligado até existir a variável `K6_RATE`.
-1. Disparar o stress manualmente e calibrar `K6_RATE` para o runner (`gh variable set K6_RATE --body <n>`).
-2. Disparar os 4 testes manualmente e confirmar: load, spike e soak verdes; stress com o job verde mesmo
-   com threshold falhando, e **sem** check run vermelho no commit (só anotações).
-3. Marcar a Fase 3 no roadmap.
+Variável do repositório `K6_RATE=20`, calibrada no runner em 2026-12-06 (mesma capacidade da máquina local:
+saudável até 60 it/s, quebra em 80). Se o stress agendado mudar de perfil, recalibre.
