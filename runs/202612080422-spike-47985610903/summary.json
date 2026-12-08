@@ -1,0 +1,541 @@
+{
+  "meta": {
+    "test": "spike",
+    "baseRate": 20
+  },
+  "root_group": {
+    "name": "",
+    "path": "",
+    "id": "d41d8cd98f00b204e9800998ecf8427e",
+    "groups": [
+      {
+        "name": "setup",
+        "path": "::setup",
+        "id": "5c0f8025f7e0b6654089e5b00e950f1a",
+        "groups": [],
+        "checks": [
+          {
+            "fails": 0,
+            "name": "login: status 200",
+            "path": "::setup::login: status 200",
+            "id": "638c85000baaeede3d6e857733f783df",
+            "passes": 1
+          },
+          {
+            "path": "::setup::login: retornou token",
+            "id": "1148ea0be9ea1e246ea567a48a8d587f",
+            "passes": 1,
+            "fails": 0,
+            "name": "login: retornou token"
+          }
+        ]
+      },
+      {
+        "id": "4d6425947514706976ebe2b62fdf5839",
+        "groups": [],
+        "checks": [
+          {
+            "name": "quotes: status 200",
+            "path": "::01. Home::quotes: status 200",
+            "id": "e3613a95b2ea7299b537838a4ddfd580",
+            "passes": 6200,
+            "fails": 0
+          },
+          {
+            "fails": 0,
+            "name": "quotes: lista não vazia",
+            "path": "::01. Home::quotes: lista não vazia",
+            "id": "e58ce8ac0d0e41c34e3f08136cb55280",
+            "passes": 6200
+          }
+        ],
+        "name": "01. Home",
+        "path": "::01. Home"
+      },
+      {
+        "name": "02. Recomendar pizza",
+        "path": "::02. Recomendar pizza",
+        "id": "aa40007ced693d5e979298649b4ecd28",
+        "groups": [],
+        "checks": [
+          {
+            "name": "pizza: status 200",
+            "path": "::02. Recomendar pizza::pizza: status 200",
+            "id": "1d01e53def6cbebbd7beb66e50e8b3ff",
+            "passes": 6200,
+            "fails": 0
+          },
+          {
+            "name": "pizza: tem nome",
+            "path": "::02. Recomendar pizza::pizza: tem nome",
+            "id": "d9eae95a650a52aec41351c76626851f",
+            "passes": 6200,
+            "fails": 0
+          },
+          {
+            "fails": 0,
+            "name": "pizza: tem ingredientes",
+            "path": "::02. Recomendar pizza::pizza: tem ingredientes",
+            "id": "c8d9db6a30c3783bb2f7d62dd415b36e",
+            "passes": 6200
+          },
+          {
+            "fails": 0,
+            "name": "pizza: tem massa",
+            "path": "::02. Recomendar pizza::pizza: tem massa",
+            "id": "392c8c5808c58a1d569328b148a9d076",
+            "passes": 6200
+          }
+        ]
+      },
+      {
+        "name": "03. Avaliar pizza",
+        "path": "::03. Avaliar pizza",
+        "id": "0337760b0456f15298b8c126d33e10b1",
+        "groups": [],
+        "checks": [
+          {
+            "name": "rating: status 201",
+            "path": "::03. Avaliar pizza::rating: status 201",
+            "id": "1abce063ac8449f5df8b69347daf4311",
+            "passes": 6200,
+            "fails": 0
+          },
+          {
+            "name": "rating: estrelas salvas",
+            "path": "::03. Avaliar pizza::rating: estrelas salvas",
+            "id": "bc56db6e328621ba68f108484ab92d35",
+            "passes": 6200,
+            "fails": 0
+          }
+        ]
+      }
+    ],
+    "checks": []
+  },
+  "options": {
+    "summaryTrendStats": [
+      "avg",
+      "min",
+      "med",
+      "max",
+      "p(90)",
+      "p(95)"
+    ],
+    "summaryTimeUnit": "",
+    "noColor": true
+  },
+  "state": {
+    "isStdErrTTY": false,
+    "testRunDurationMs": 173116.046718,
+    "isStdOutTTY": false
+  },
+  "metrics": {
+    "dropped_iterations{scenario:recuperacao}": {
+      "type": "counter",
+      "contains": "default",
+      "values": {
+        "count": 0,
+        "rate": 0
+      },
+      "thresholds": {
+        "count==0": {
+          "ok": true
+        }
+      }
+    },
+    "http_req_duration": {
+      "values": {
+        "avg": 22.853358949357485,
+        "min": 0.396256,
+        "med": 4.685905,
+        "max": 190.953807,
+        "p(90)": 82.564991,
+        "p(95)": 97.893525
+      },
+      "type": "trend",
+      "contains": "time"
+    },
+    "pizza_recommendation_duration{scenario:recuperacao}": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "med": 63.867928,
+        "max": 190.953807,
+        "p(90)": 104.42842,
+        "p(95)": 109.203994,
+        "avg": 63.75122301332222,
+        "min": 10.054826
+      },
+      "thresholds": {
+        "p(95)<1000": {
+          "ok": true
+        }
+      }
+    },
+    "http_req_duration{scenario:pico}": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "avg": 22.562461669133743,
+        "min": 0.396256,
+        "med": 3.883126,
+        "max": 168.696907,
+        "p(90)": 82.130444,
+        "p(95)": 97.62352159999999
+      },
+      "thresholds": {
+        "p(95)<3000": {
+          "ok": true
+        }
+      }
+    },
+    "http_req_sending": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "avg": 0.021480804419117323,
+        "min": 0.007274,
+        "med": 0.019967,
+        "max": 0.415332,
+        "p(90)": 0.028574,
+        "p(95)": 0.035927
+      }
+    },
+    "iteration_duration": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "med": 3070.9855045000004,
+        "max": 3202.05402,
+        "p(90)": 3110.9221259,
+        "p(95)": 3117.77705495,
+        "avg": 3070.8062723916205,
+        "min": 3010.022564
+      }
+    },
+    "http_req_duration{name:POST /api/pizza,scenario:pico}": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "avg": 62.19630239507897,
+        "min": 5.648899,
+        "med": 61.823428,
+        "max": 168.696907,
+        "p(90)": 102.6636096,
+        "p(95)": 107.42856829999997
+      },
+      "thresholds": {
+        "p(95)<3500": {
+          "ok": true
+        }
+      }
+    },
+    "http_req_failed": {
+      "contains": "default",
+      "values": {
+        "rate": 0,
+        "passes": 0,
+        "fails": 18601
+      },
+      "type": "rate"
+    },
+    "vegetarian_violations": {
+      "thresholds": {
+        "count==0": {
+          "ok": true
+        }
+      },
+      "type": "counter",
+      "contains": "default",
+      "values": {
+        "count": 0,
+        "rate": 0
+      }
+    },
+    "http_req_waiting": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "avg": 22.780242394279874,
+        "min": 0.33427,
+        "med": 4.615345,
+        "max": 190.878977,
+        "p(90)": 82.494174,
+        "p(95)": 97.814968
+      }
+    },
+    "http_req_failed{scenario:pico}": {
+      "type": "rate",
+      "contains": "default",
+      "values": {
+        "rate": 0,
+        "passes": 0,
+        "fails": 14997
+      },
+      "thresholds": {
+        "rate<0.05": {
+          "ok": true
+        }
+      }
+    },
+    "http_reqs": {
+      "type": "counter",
+      "contains": "default",
+      "values": {
+        "count": 18601,
+        "rate": 107.44815603547359
+      }
+    },
+    "data_sent": {
+      "type": "counter",
+      "contains": "data",
+      "values": {
+        "count": 3922562,
+        "rate": 22658.56963791298
+      }
+    },
+    "data_received": {
+      "type": "counter",
+      "contains": "data",
+      "values": {
+        "count": 9429070,
+        "rate": 54466.759025289124
+      }
+    },
+    "group_duration": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "avg": 23.050826773978443,
+        "min": 0.496774,
+        "med": 4.8498719999999995,
+        "max": 191.189391,
+        "p(90)": 82.89011410000009,
+        "p(95)": 98.20652199999999
+      }
+    },
+    "http_req_receiving": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "max": 4.18074,
+        "p(90)": 0.071605,
+        "p(95)": 0.086502,
+        "avg": 0.05163575065856668,
+        "min": 0.012885,
+        "med": 0.043872
+      }
+    },
+    "iterations": {
+      "type": "counter",
+      "contains": "default",
+      "values": {
+        "count": 6200,
+        "rate": 35.81412652115135
+      }
+    },
+    "http_req_blocked": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "avg": 0.009358936455029335,
+        "min": 0.002454,
+        "med": 0.004178,
+        "max": 2.664574,
+        "p(90)": 0.005851,
+        "p(95)": 0.008105
+      }
+    },
+    "http_req_tls_handshaking": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "p(90)": 0,
+        "p(95)": 0,
+        "avg": 0,
+        "min": 0,
+        "med": 0,
+        "max": 0
+      }
+    },
+    "http_req_duration{name:POST /api/pizza,scenario:recuperacao}": {
+      "values": {
+        "avg": 63.75122301332222,
+        "min": 10.054826,
+        "med": 63.867928,
+        "max": 190.953807,
+        "p(90)": 104.42842,
+        "p(95)": 109.203994
+      },
+      "thresholds": {
+        "p(95)<1000": {
+          "ok": true
+        }
+      },
+      "type": "trend",
+      "contains": "time"
+    },
+    "pizzas_recommended": {
+      "contains": "default",
+      "values": {
+        "count": 6200,
+        "rate": 35.81412652115135
+      },
+      "type": "counter"
+    },
+    "http_req_duration{scenario:recuperacao}": {
+      "thresholds": {
+        "p(99)<1500": {
+          "ok": true
+        },
+        "p(95)<800": {
+          "ok": true
+        }
+      },
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "med": 6.707013,
+        "max": 190.953807,
+        "p(90)": 84.1151806,
+        "p(95)": 98.74942069999999,
+        "avg": 24.070133262836542,
+        "min": 0.417142
+      }
+    },
+    "http_req_failed{scenario:recuperacao}": {
+      "type": "rate",
+      "contains": "default",
+      "values": {
+        "rate": 0,
+        "passes": 0,
+        "fails": 3603
+      },
+      "thresholds": {
+        "rate<0.01": {
+          "ok": true
+        }
+      }
+    },
+    "checks": {
+      "type": "rate",
+      "contains": "default",
+      "values": {
+        "rate": 1,
+        "passes": 49602,
+        "fails": 0
+      }
+    },
+    "checks{scenario:pico}": {
+      "type": "rate",
+      "contains": "default",
+      "values": {
+        "fails": 0,
+        "rate": 1,
+        "passes": 39992
+      },
+      "thresholds": {
+        "rate>0.95": {
+          "ok": true
+        }
+      }
+    },
+    "vus": {
+      "type": "gauge",
+      "contains": "default",
+      "values": {
+        "value": 8,
+        "min": 8,
+        "max": 186
+      }
+    },
+    "http_req_duration{expected_response:true}": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "p(90)": 82.564991,
+        "p(95)": 97.893525,
+        "avg": 22.853358949357485,
+        "min": 0.396256,
+        "med": 4.685905,
+        "max": 190.953807
+      }
+    },
+    "pizza_recommendation_duration{scenario:pico}": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "max": 168.696907,
+        "p(90)": 102.6636096,
+        "p(95)": 107.42856829999997,
+        "avg": 62.19630239507897,
+        "min": 5.648899,
+        "med": 61.823428
+      },
+      "thresholds": {
+        "p(95)<3500": {
+          "ok": true
+        }
+      }
+    },
+    "http_req_connecting": {
+      "contains": "time",
+      "values": {
+        "max": 2.585084,
+        "p(90)": 0,
+        "p(95)": 0,
+        "avg": 0.003301012149884414,
+        "min": 0,
+        "med": 0
+      },
+      "type": "trend"
+    },
+    "vus_max": {
+      "type": "gauge",
+      "contains": "default",
+      "values": {
+        "value": 384,
+        "min": 384,
+        "max": 384
+      }
+    },
+    "dropped_iterations": {
+      "type": "counter",
+      "contains": "default",
+      "values": {
+        "count": 0,
+        "rate": 0
+      }
+    },
+    "pizza_recommendation_duration": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "avg": 62.49750556645158,
+        "min": 5.648899,
+        "med": 62.204473,
+        "max": 190.953807,
+        "p(90)": 102.96515250000002,
+        "p(95)": 107.85178895
+      }
+    },
+    "checks{scenario:recuperacao}": {
+      "type": "rate",
+      "contains": "default",
+      "values": {
+        "rate": 1,
+        "passes": 9608,
+        "fails": 0
+      },
+      "thresholds": {
+        "rate>0.99": {
+          "ok": true
+        }
+      }
+    }
+  },
+  "setup_data": {
+    "token": "abcdef0123456789"
+  }
+}
