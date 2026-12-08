@@ -1,0 +1,22 @@
+# As métricas do k6 NÃO aparecem aqui: elas chegam por remote write (push), não por coleta.
+# Aqui ficam só os alvos que o Prometheus coleta (pull).
+global:
+  # Coleta a cada 5s, o mesmo intervalo em que o k6 envia as dele: as duas visões
+  # (cliente e servidor) ficam na mesma resolução no painel.
+  scrape_interval: 5s
+
+scrape_configs:
+  # Visão do SERVIDOR: latência e status por rota, inclusive das chamadas internas que o
+  # POST /api/pizza faz (ingredientes, nomes, ferramentas), que o k6 não enxerga.
+  - job_name: quickpizza
+    # O app expõe a latência em dois formatos. O clássico tem buckets fixos e grossos
+    # (100 ms → 250 ms), e o p95 interpolado no meio deles erra por dezenas de ms. O nativo
+    # (`..._native`) tem buckets exponenciais finos, mas só vem completo no formato protobuf,
+    # que esta opção negocia na coleta.
+    scrape_native_histograms: true
+    static_configs:
+      - targets: ["quickpizza:3333"]
+
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]

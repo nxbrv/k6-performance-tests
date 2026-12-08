@@ -1,0 +1,9 @@
+apiVersion: 1
+
+providers:
+  - name: k6
+    folder: k6
+    type: file
+    allowUiUpdates: true # logado como admin, dá para mexer pela tela; para guardar, exporte o JSON para o repo
+    options:
+      path: /var/lib/grafana/dashboards

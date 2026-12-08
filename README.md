@@ -58,6 +58,13 @@ src/
     ├── stress.test.ts
     ├── spike.test.ts
     └── soak.test.ts
+observability/
+├── prometheus/prometheus.yml       # o que o Prometheus coleta (o app; o k6 envia por push)
+└── grafana/
+    ├── provisioning/               # datasource e painel configurados por arquivo
+    └── dashboards/k6-quickpizza.json
+scripts/k6-grafana.sh               # roda um teste enviando métricas para o Prometheus
+docker-compose.yml                  # QuickPizza + Prometheus + Grafana
 ```
 
 ## Tipos de teste
@@ -170,7 +177,7 @@ Carga base (20 it/s ≈ 60 req/s) por 30 min, cerca de 108 mil requisições. **
 ## Como rodar
 
 Pré-requisitos: [k6](https://grafana.com/docs/k6/latest/set-up/install-k6/), Docker e Node 20+ (Node só para o typecheck).
-Sem Docker, o Podman funciona: `podman run -d --rm --name quickpizza -p 3333:3333 ghcr.io/grafana/quickpizza-local:latest`.
+Com Podman no lugar do Docker, prefixe os comandos do compose: `COMPOSE="podman compose" npm run app:up`.
 
 ```bash
 npm install
@@ -181,7 +188,7 @@ npm run test:load         # ~7 min
 npm run test:stress       # ~12 min
 npm run test:spike        # ~3 min
 npm run test:soak         # ~30 min
-npm run app:down
+npm run app:down          # para só o QuickPizza (obs:down derruba tudo)
 ```
 
 Load, stress, spike e soak geram também `reports/<teste>-dashboard.html`. Eles rodam **só contra o
@@ -208,6 +215,73 @@ Para rodar contra outro ambiente:
 ```bash
 k6 run -e BASE_URL=https://quickpizza.grafana.com -e DURATION=10s src/tests/smoke.test.ts
 ```
+
+## Observabilidade (Prometheus + Grafana)
+
+O resumo do k6 só sai no fim do teste e mostra o teste inteiro numa linha. Para ver **quando** a latência
+subiu, e **por quê**, as métricas vão para o Prometheus durante a execução e o Grafana mostra num painel.
+
+![Painel do Grafana durante um load test](docs/img/grafana-load.png)
+
+```mermaid
+flowchart LR
+    K6[k6] -- "remote write (push, a cada 5s)" --> PR[(Prometheus :9090)]
+    PR -- "coleta /metrics (pull, a cada 5s)" --> QP[QuickPizza :3333]
+    K6 -- requisições --> QP
+    GF[Grafana :3000] -- PromQL --> PR
+```
+
+```bash
+npm run obs:up                      # QuickPizza + Prometheus + Grafana
+npm run test:grafana -- load        # qualquer teste; o que vier depois do nome vai para o k6 run
+npm run test:grafana -- stress -e STEP_DURATION=1m
+npm run obs:down                    # o histórico do Prometheus fica no volume (30 dias)
+```
+
+O script imprime o link do painel já filtrado na execução e no período dela. Abrindo o Grafana direto, o painel
+mostra as últimas 24 h: escolha a execução em **Execução (testid)** e dê zoom no trecho dela. Para comparar
+execuções mais antigas, aumente o período (o Prometheus guarda 30 dias).
+
+As portas só escutam em `127.0.0.1`. O Grafana abre sem login, só para leitura;
+para editar o painel, entre com `admin`/`admin`. Porta 3000 ocupada? `GRAFANA_PORT=3001 npm run obs:up`
+(e o mesmo `GRAFANA_PORT` no `test:grafana`, para o link sair certo).
+
+**Duas visões no mesmo painel:**
+
+| Visão | De onde vem | O que responde |
+|---|---|---|
+| Cliente (k6) | o k6 envia por remote write | o que o usuário sente: latência por endpoint, erros, iterações/s, VUs |
+| Servidor (QuickPizza) | o Prometheus coleta `/metrics` do app | o que acontece por dentro: as chamadas **internas** que o `POST /api/pizza` faz, CPU e memória |
+
+A visão do servidor mostra o que o k6 não enxerga. No soak, o k6 só viu o `POST /api/pizza` falhar. Os
+contadores do app mostram a origem: `401` em `/api/ingredients/{type}`, uma das chamadas internas.
+Se o k6 vê latência alta e o servidor não, o gargalo está antes do app: rede ou gerador de carga sem CPU.
+
+**Decisões:**
+
+- **Push, não pull, para o k6.** O Prometheus normalmente coleta (pull) de alvos que ficam de pé. Um teste
+  dura minutos e termina, então o k6 empurra as métricas (`-o experimental-prometheus-rw`) e o Prometheus
+  sobe com `--web.enable-remote-write-receiver`.
+- **Histogramas nativos para o p95.** Sem eles, o k6 envia percentis já calculados sobre o **teste
+  inteiro**: um pico de 1 minuto se dilui no acumulado, o mesmo problema dos thresholds globais. Com
+  `K6_FEATURES=native-histograms`, ele envia a distribuição, e o Prometheus calcula o p95 de qualquer
+  janela (`histogram_quantile(0.95, rate(...[20s]))`).
+- **O app também, em histograma nativo.** Os buckets clássicos do QuickPizza pulam de 100 ms para 250 ms,
+  e o p95 interpolado no meio deles dava **190 ms** para o `POST /api/pizza`. O histograma nativo do
+  próprio app (coletado com `scrape_native_histograms: true`) deu **108 ms**, contra **107 ms** medidos
+  pelo k6 no mesmo teste.
+- **`testid` por execução.** O script marca toda métrica com `testid=<data>-<teste>`, e o painel filtra por
+  ele. Assim dá para comparar o load de hoje com o de ontem. As métricas do servidor não têm `testid` (o app
+  não sabe qual teste está rodando), então seguem o período do painel.
+- **O resumo do painel bate com o do k6.** Os contadores do k6 são acumulados desde o início do teste, então
+  `last_over_time` dá o total do fim. Conferi numa execução de load: 6388 requisições e p95 de 93,7 ms nos
+  dois lados.
+- **Tudo versionado.** Datasource e painel vêm de arquivos (provisioning), e as imagens têm versão fixa,
+  inclusive o QuickPizza (`0.15.32`, a mesma do CI). O painel depende dos nomes das métricas do app: com
+  `latest`, uma renomeação deixaria a visão do servidor vazia sem nenhum erro.
+  Quem clona o repositório vê o mesmo painel, sem configurar nada na tela.
+- **Só local, por enquanto.** O CI continua com o resumo, o JUnit e o dashboard HTML do próprio k6: um
+  Prometheus no runner morreria com o job. Guardar o histórico das execuções do CI fica para a Fase 5.
 
 ## Critérios de aceite (thresholds)
 
@@ -317,5 +391,5 @@ resultado direto disso.
 - [x] **Fase 1:** smoke test, thresholds, relatórios e pipeline no PR
 - [x] **Fase 2:** testes de load, stress, spike e soak com `scenarios` e executors de taxa de chegada
 - [x] **Fase 3:** workflow agendado/manual escolhendo o tipo de teste
-- [ ] **Fase 4:** observabilidade com Prometheus + Grafana via Docker Compose
+- [x] **Fase 4:** observabilidade com Prometheus + Grafana via Docker Compose
 - [ ] **Fase 5:** relatórios publicados no GitHub Pages e análise dos resultados neste README

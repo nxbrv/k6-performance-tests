@@ -39,7 +39,8 @@ jobs:
     # Cada job tem runner e container próprios, então testes em paralelo não interferem entre si.
     services:
       quickpizza:
-        image: ghcr.io/grafana/quickpizza-local:latest
+        # Versão fixa, a mesma do docker-compose.yml: resultado do CI comparável com o local
+        image: ghcr.io/grafana/quickpizza-local:0.15.32
         ports:
           - 3333:3333
 
