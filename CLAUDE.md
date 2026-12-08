@@ -88,6 +88,12 @@ Antes de dar um trabalho como pronto: `npm run typecheck` e rodar o teste altera
   (`17 7 * * 0`); manual escolhendo o teste e o `rate`. Um job `plan` monta a `matrix` a partir do gatilho
   (cron desconhecido = erro; sem `K6_RATE`, agendados são pulados). Mudou o cron? Mude também no `plan`.
   Stress é exploratório. `RATE` vem de input > variável do repositório `K6_RATE` > padrão do código.
+- Job `publish` (no `performance.yml`): agendados sempre, manuais só com `publish: true`. Baixa os artifacts,
+  roda `scripts/pages/build-site.mjs` dentro de um checkout da branch `gh-pages` e faz push (com retentativa).
+  Site: https://nxbrv.github.io/k6-performance-tests/ (Pages servindo a branch `gh-pages`, sem Jekyll).
+  A `gh-pages` é branch de dados: não edite à mão. Um arquivo por execução em `data/runs/`; `index.html` regenerado.
+  O resumo JSON tem `meta.test` e `meta.baseRate` (de `summary.ts`), usados pelo site.
+  Testar o site localmente: `node scripts/pages/build-site.mjs --site <pasta> --reports <artifacts baixados>`.
 
 ## Roadmap
 
@@ -95,7 +101,7 @@ Antes de dar um trabalho como pronto: `npm run typecheck` e rodar o teste altera
 - [x] Fase 2: load, stress, spike e soak com `scenarios` (incluir executors de taxa de chegada, como `ramping-arrival-rate`)
 - [x] Fase 3: workflow agendado/manual escolhendo o tipo de teste
 - [x] Fase 4: observabilidade com Prometheus + Grafana no Docker Compose
-- [ ] Fase 5: relatórios no GitHub Pages e análise dos resultados no README
+- [x] Fase 5: relatórios no GitHub Pages e análise dos resultados no README
 
 Variável do repositório `K6_RATE=20`, calibrada no runner em 2026-12-06 (mesma capacidade da máquina local:
 saudável até 60 it/s, quebra em 80). Se o stress agendado mudar de perfil, recalibre.

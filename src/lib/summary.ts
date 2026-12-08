@@ -1,5 +1,6 @@
 // @ts-ignore: módulo remoto da jslib oficial do k6 (sem tipos)
 import { jUnit, textSummary } from 'https://jslib.k6.io/k6-summary/0.1.0/index.js';
+import { BASE_RATE } from '../config/workload.ts';
 
 const REPORTS_DIR = __ENV.REPORTS_DIR || 'reports';
 
@@ -47,7 +48,13 @@ export function buildSummary(testName: string) {
   return (data: SummaryData) => ({
     stdout: textSummary(data, { indent: ' ', enableColors: true }),
     [`${REPORTS_DIR}/${testName}-junit.xml`]: jUnit(data, { name: `k6 ${testName}` }),
-    [`${REPORTS_DIR}/${testName}-summary.json`]: JSON.stringify(data, null, 2),
+    // `meta` identifica a execução no histórico do GitHub Pages (scripts/pages/build-site.mjs):
+    // sem a taxa base, um p95 de RATE=20 seria comparado com um de RATE=30 como se fossem iguais.
+    [`${REPORTS_DIR}/${testName}-summary.json`]: JSON.stringify(
+      { meta: { test: testName, baseRate: BASE_RATE }, ...data },
+      null,
+      2,
+    ),
     [`${REPORTS_DIR}/${testName}-summary.md`]: markdownSummary(testName, data),
   });
 }

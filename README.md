@@ -11,6 +11,9 @@ Os thresholds funcionam como critérios de aceite: se a performance degradar, o 
 **Aplicação alvo:** [QuickPizza](https://github.com/grafana/quickpizza), app de demonstração da Grafana
 feita para praticar k6. Ela roda em container local e no CI, então os testes nunca geram carga em serviços de terceiros.
 
+📊 **Resultados ao vivo:** [nxbrv.github.io/k6-performance-tests](https://nxbrv.github.io/k6-performance-tests/),
+com o histórico das execuções agendadas no CI. A análise está em [Resultados](#resultados).
+
 ## Arquitetura
 
 ```mermaid
@@ -25,7 +28,46 @@ flowchart LR
     RUN --> R1[Resumo no job]
     RUN --> R2[JUnit como check]
     RUN --> R3[Dashboard HTML - artifact]
+    RUN --> PB[Publicar: branch gh-pages]
+    PB --> GP[(GitHub Pages: histórico)]
 ```
+
+## Resultados
+
+Medidos no runner do GitHub Actions (`ubuntu-latest`) e na minha máquina, com o QuickPizza em container e o
+k6 na mesma máquina. O histórico atualizado fica no [site de resultados](https://nxbrv.github.io/k6-performance-tests/).
+
+| Teste | Carga | p(95) | Erros | Veredito |
+|---|---|---|---|---|
+| load | 20 it/s (60 req/s) por 7 min | 91 ms | 0% | ✅ dentro do SLO (800 ms, 1%) com folga |
+| spike | 20 → 60 it/s em 10 s, e de volta | pico 96 ms, recuperação 98 ms | 0% | ✅ absorve 3x sem degradar |
+| stress | degraus de 20, 40, 60 e 80 it/s | 92 → 96 → 122 ms → **1,14 s** | 0% → **4,7%** no 4x | limite entre 60 e 80 it/s |
+| soak | 20 it/s por 30 min (108 mil requisições) | 96 ms | 0% | ✅ sem degradação no tempo |
+
+**O que os números dizem:**
+
+1. **A capacidade é ~60 it/s (~180 req/s), e a quebra é abrupta.** De 20 para 60 it/s, o p(95) sobe só de 92 para
+   122 ms. Perto de 66 it/s fica o joelho da curva, e a 80 it/s o p(95) passa de 1 s, com 4,7% de erros. São todos
+   `500` no `POST /api/pizza`, porque uma chamada interna estoura o timeout. Com carga normal a 1/3 da capacidade,
+   o sistema tem folga para um pico de 3x, mas não de 4x
+   ([calibração](#calibração-da-carga-base)).
+2. **O app responde `401` para um problema de lentidão.** No soak local, 7 requisições falharam no mesmo segundo:
+   uma chamada interna demorou, estourou o timeout e o app devolveu "não autorizado" com um token válido. Um status
+   errado manda quem investiga atrás de um problema de autenticação que não existe. O correto seria `503` ou `504`.
+   As métricas do próprio app mostraram onde: `401` em `/api/ingredients/{type}`, uma chamada interna que o k6
+   não vê ([soak](#resultado-do-soak-30-min)).
+3. **Métrica acumulada esconde problema.** Duas vezes, o número "do teste inteiro" escondeu o que acontecia num
+   trecho. No stress com thresholds globais, os degraus saudáveis diluíam os 6% de erros do degrau de 4x para 1,7%,
+   e o teste passava. No painel, os buckets fixos do app davam p(95) de 190 ms quando o real era 108 ms. A correção
+   foi a mesma ideia nos dois casos: thresholds por scenario e histogramas nativos
+   ([observabilidade](#observabilidade-prometheus--grafana)).
+4. **O ambiente faz parte do resultado.** O Mac dormindo no meio do teste invalidou um spike e um stress, com
+   requisições de 5 a 9 minutos. Os engasgos do soak local não apareceram no runner. Antes de culpar o app, eu
+   confiro o gerador de carga e a máquina.
+
+**Limites destes números:** k6 e app dividem a mesma máquina, então em carga alta parte da latência pode ser
+do gerador. O QuickPizza é um app de demonstração, e uma capacidade de 60 it/s não diz nada sobre um sistema
+real. O valor está no método: calibrar, definir critérios por fase e investigar as falhas até a causa.
 
 ## Jornada testada
 
@@ -64,6 +106,7 @@ observability/
     ├── provisioning/               # datasource e painel configurados por arquivo
     └── dashboards/k6-quickpizza.json
 scripts/k6-grafana.sh               # roda um teste enviando métricas para o Prometheus
+scripts/pages/build-site.mjs        # gera o site de resultados (GitHub Pages)
 docker-compose.yml                  # QuickPizza + Prometheus + Grafana
 ```
 
@@ -302,7 +345,7 @@ Três workflows, sem passos duplicados:
 |---|---|---|
 | [`k6-run.yml`](.github/workflows/k6-run.yml) | chamado pelos outros dois (`workflow_call`) | sobe o QuickPizza como *service container*, roda **um** teste k6 e publica resumo, JUnit e dashboard |
 | [`smoke.yml`](.github/workflows/smoke.yml) | todo PR, push na `main`, manual | typecheck → smoke test |
-| [`performance.yml`](.github/workflows/performance.yml) | agendado e manual | load, stress, spike e soak |
+| [`performance.yml`](.github/workflows/performance.yml) | agendado e manual | load, stress, spike e soak, e publica o histórico no GitHub Pages |
 
 **Agendamento do `performance.yml`:**
 
@@ -340,6 +383,22 @@ Decisões:
   conhece faz o job falhar, em vez de rodar a suíte errada em silêncio.
 - **Inatividade:** em repositório público, o GitHub desativa workflows agendados depois de 60 dias sem atividade
   no repositório. Se o agendamento parar, reative em *Actions → Performance Tests (k6) → Enable workflow*.
+
+**Histórico no GitHub Pages:** depois dos testes, o job `publish` do `performance.yml` grava o resultado de cada
+teste na branch `gh-pages` e regenera o [site](https://nxbrv.github.io/k6-performance-tests/) com
+[`scripts/pages/build-site.mjs`](scripts/pages/build-site.mjs). O script usa só Node, sem dependências, e
+desenha os gráficos em SVG.
+
+- **Um arquivo por execução** (`data/runs/<id>.json`), e o `index.html` é sempre regenerado a partir de todos.
+  Duas publicações ao mesmo tempo nunca editam o mesmo arquivo. Se o push for recusado porque a outra
+  chegou antes, o job recomeça do `gh-pages` atualizado (até 5 tentativas).
+- **Publica mesmo se o teste falhou:** uma regressão é justamente o que o histórico precisa mostrar.
+- **Só execuções comparáveis:** os agendados sempre publicam, e os manuais só com `publish: true`. Um disparo
+  com outra `RATE` no meio do gráfico pareceria regressão ou melhora. Cada execução registra a taxa base usada
+  (`meta.baseRate` no resumo JSON), e o site mostra a taxa ao lado de cada resultado.
+- **Retenção:** os resumos ficam para sempre (poucos KB), e os relatórios HTML do k6 (~200 KB cada) só os
+  30 mais recentes de cada teste.
+- **Escrita mínima:** só o job `publish` tem `contents: write`. Os testes continuam com leitura.
 
 **Calibrar o runner:** dispare o stress manualmente (*Actions → Performance Tests (k6) → Run workflow*, teste
 `stress`). O resumo mostra p(95) e erros por degrau. Escolha como `RATE` uma carga de ~1/3 da capacidade
@@ -392,4 +451,4 @@ resultado direto disso.
 - [x] **Fase 2:** testes de load, stress, spike e soak com `scenarios` e executors de taxa de chegada
 - [x] **Fase 3:** workflow agendado/manual escolhendo o tipo de teste
 - [x] **Fase 4:** observabilidade com Prometheus + Grafana via Docker Compose
-- [ ] **Fase 5:** relatórios publicados no GitHub Pages e análise dos resultados neste README
+- [x] **Fase 5:** relatórios publicados no GitHub Pages e análise dos resultados neste README
