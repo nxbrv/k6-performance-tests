@@ -18,6 +18,10 @@ on:
         description: 'Carga base em iterações/s (vazio = variável K6_RATE do repositório ou padrão do código)'
         type: string
         default: ''
+      publish:
+        description: 'Publicar no histórico do GitHub Pages (use só com a taxa calibrada, para o gráfico comparar igual com igual)'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -81,3 +85,72 @@ jobs:
       # vermelho. Só o código 99 é tolerado: erro de script continua quebrando (ver k6-run.yml).
       exploratory: ${{ matrix.test == 'stress' }}
       timeout-minutes: ${{ matrix.test == 'soak' && 45 || 20 }}
+
+  # Histórico no GitHub Pages: grava o resultado de cada teste na branch gh-pages e regenera o site.
+  # Roda mesmo se um teste falhou: uma regressão é justamente o que o histórico precisa mostrar.
+  publish:
+    name: Publicar no GitHub Pages
+    needs: [plan, run]
+    # ${{ }} explícito: expressão começando com `!` sem ele é tag do YAML, não negação
+    if: ${{ !cancelled() && needs.plan.outputs.tests != '[]' && (github.event_name == 'schedule' || inputs.publish) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # único job com escrita: faz push na branch gh-pages
+    # Fila entre publicações (ex.: dois disparos manuais juntos). O push abaixo já tolera corrida,
+    # isto só evita retentativas à toa. Sem cancel-in-progress: nenhuma publicação é descartada.
+    concurrency:
+      group: pages-publish
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Baixar relatórios dos testes
+        uses: actions/download-artifact@v8
+        with:
+          pattern: k6-*-reports
+          path: reports-in
+
+      - name: Baixar o histórico (branch gh-pages)
+        uses: actions/checkout@v7
+        with:
+          ref: gh-pages
+          path: site
+
+      # Gera e publica com retentativa: se outra execução publicou no meio do caminho, o push é
+      # recusado. Aí recomeça do gh-pages atualizado e gera de novo. Como cada execução grava
+      # arquivos próprios em data/runs/ e o index.html é sempre regenerado, nunca há conflito.
+      - name: Gerar o site e publicar
+        working-directory: site
+        env:
+          RUN_ID: ${{ github.run_id }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          RUN_EVENT: ${{ github.event_name }}
+          RUN_SHA: ${{ github.sha }}
+          RUN_RATE: ${{ inputs.rate || vars.K6_RATE }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          export RUN_DATE="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          for attempt in 1 2 3 4 5; do
+            git fetch --quiet origin gh-pages
+            git reset --quiet --hard origin/gh-pages
+            node ../scripts/pages/build-site.mjs --site . --reports ../reports-in
+            git add -A
+            if git diff --cached --quiet; then
+              echo "Nada novo para publicar."
+              exit 0
+            fi
+            git commit --quiet -m "resultados: run $RUN_ID ($RUN_EVENT)"
+            if git push --quiet origin HEAD:gh-pages; then
+              echo "Publicado: https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            echo "Push recusado (outra publicação no meio). Tentativa $attempt de 5."
+            sleep $((attempt * 5))
+          done
+          exit 1
