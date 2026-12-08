@@ -266,6 +266,20 @@ Decisões:
 `stress`). O resumo mostra p(95) e erros por degrau. Escolha como `RATE` uma carga de ~1/3 da capacidade
 saudável e crie a variável: `gh variable set K6_RATE --body <valor>`.
 
+**Calibração feita (dezembro de 2026):** o runner do GitHub (`ubuntu-latest`, k6 e app na mesma máquina) teve
+praticamente a mesma capacidade da máquina local, então `K6_RATE=20`:
+
+| Degrau do stress | p(95) no runner | Erros no runner | p(95) local |
+|---|---|---|---|
+| 1x (20 it/s) | 92 ms | 0% | 102 ms |
+| 2x (40 it/s) | 96 ms | 0% | 103 ms |
+| 3x (60 it/s) | 122 ms | 0% | 135 ms |
+| 4x (80 it/s) | 1,14 s | 4,7% | 1,16 s |
+
+Com `K6_RATE=20`, load, spike e soak passaram no runner com p(95) entre 91 e 98 ms e 0% de erros. O soak de 30 min
+no runner **não** teve as falhas pontuais vistas localmente (o `401` por timeout interno), o que reforça a hipótese
+de que aqueles engasgos vinham da máquina local, e não do app.
+
 Em todos os casos, um threshold que falha faz o k6 sair com código 99 e o job falhar (exceto no stress).
 
 ## Como usei IA
@@ -297,6 +311,6 @@ resultado direto disso.
 
 - [x] **Fase 1:** smoke test, thresholds, relatórios e pipeline no PR
 - [x] **Fase 2:** testes de load, stress, spike e soak com `scenarios` e executors de taxa de chegada
-- [ ] **Fase 3:** workflow agendado/manual escolhendo o tipo de teste
+- [x] **Fase 3:** workflow agendado/manual escolhendo o tipo de teste
 - [ ] **Fase 4:** observabilidade com Prometheus + Grafana via Docker Compose
 - [ ] **Fase 5:** relatórios publicados no GitHub Pages e análise dos resultados neste README
