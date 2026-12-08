@@ -74,8 +74,8 @@ Antes de dar um trabalho como pronto: `npm run typecheck` e rodar o teste altera
   service container → resumo Markdown no job + JUnit como check + artifact `k6-<teste>-reports`.
   Input `exploratory: true` tolera só o exit 99 (threshold) e troca o check JUnit por anotações (`annotate_only`).
 - `.github/workflows/smoke.yml`: PR, push na `main` e manual (`duration`). Typecheck → `k6-run.yml` com smoke.
-- `.github/workflows/performance.yml`: load diário (cron `0 6 * * *`); spike, stress e soak aos domingos
-  (`0 7 * * 0`); manual escolhendo o teste e o `rate`. Um job `plan` monta a `matrix` a partir do gatilho
+- `.github/workflows/performance.yml`: load diário (cron `17 6 * * *`); spike, stress e soak aos domingos
+  (`17 7 * * 0`); manual escolhendo o teste e o `rate`. Um job `plan` monta a `matrix` a partir do gatilho
   (cron desconhecido = erro; sem `K6_RATE`, agendados são pulados). Mudou o cron? Mude também no `plan`.
   Stress é exploratório. `RATE` vem de input > variável do repositório `K6_RATE` > padrão do código.
 
