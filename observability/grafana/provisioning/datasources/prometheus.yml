@@ -1,0 +1,11 @@
+apiVersion: 1
+
+datasources:
+  - name: Prometheus
+    uid: prometheus # uid fixo: o painel versionado referencia a fonte por ele
+    type: prometheus
+    access: proxy
+    url: http://prometheus:9090
+    isDefault: true
+    jsonData:
+      timeInterval: 5s # = scrape_interval e push interval do k6: o $__rate_interval fica coerente

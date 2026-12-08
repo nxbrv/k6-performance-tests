@@ -31,7 +31,9 @@ quando introduzir algo novo, para que o autor consiga defender cada linha numa e
 
 ```bash
 npm install
-npm run app:up                 # sobe o QuickPizza
+npm run app:up                 # sobe o QuickPizza (com Podman: COMPOSE="podman compose" npm run app:up)
+npm run obs:up                 # QuickPizza + Prometheus (:9090) + Grafana (:3000, ou GRAFANA_PORT)
+npm run test:grafana -- load   # qualquer teste enviando métricas ao Prometheus (testid por execução)
 npm run test:smoke             # smoke test
 npm run test:smoke:dashboard   # + relatório HTML em reports/
 npm run test:load              # também test:stress, test:spike, test:soak (com dashboard)
@@ -67,6 +69,12 @@ Antes de dar um trabalho como pronto: `npm run typecheck` e rodar o teste altera
 - O relatório HTML (`K6_WEB_DASHBOARD_EXPORT`) **não é gerado em execuções muito curtas** (~10s):
   o k6 pula por falta de dados. Use 30s ou mais quando precisar dele.
 - Thresholds que falham fazem o k6 sair com código 99, que quebra o job no CI. Esse é o comportamento esperado.
+- Observabilidade (`observability/`): o k6 **envia** (remote write) e o Prometheus **coleta** o `/metrics` do app.
+  Latência sempre por histograma nativo (`K6_FEATURES=native-histograms` no k6, `scrape_native_histograms` no app):
+  os percentis prontos do k6 são do teste inteiro, e os buckets clássicos do app erram o p95 (190 ms vs 108 ms reais).
+  O painel `k6-quickpizza.json` é a fonte: mudou pela tela, exporte o JSON para o repo. Editou o JSON no disco?
+  Reinicie o Grafana (`compose restart grafana`): no Podman ele não percebeu a mudança sozinho.
+- Grafana 13 só aceita acesso anônimo como Viewer: para editar o painel, login `admin`/`admin`.
 
 ## CI/CD
 
@@ -84,7 +92,7 @@ Antes de dar um trabalho como pronto: `npm run typecheck` e rodar o teste altera
 - [x] Fase 1: smoke test, thresholds, relatórios e pipeline no PR
 - [x] Fase 2: load, stress, spike e soak com `scenarios` (incluir executors de taxa de chegada, como `ramping-arrival-rate`)
 - [x] Fase 3: workflow agendado/manual escolhendo o tipo de teste
-- [ ] Fase 4: observabilidade com Prometheus + Grafana no Docker Compose
+- [x] Fase 4: observabilidade com Prometheus + Grafana no Docker Compose
 - [ ] Fase 5: relatórios no GitHub Pages e análise dos resultados no README
 
 Variável do repositório `K6_RATE=20`, calibrada no runner em 2026-12-06 (mesma capacidade da máquina local:

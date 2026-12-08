@@ -1,7 +1,50 @@
-# Aplicação alvo dos testes: QuickPizza, app de demonstração da Grafana feita para praticar k6.
-# Rodar localmente evita gerar carga em serviços de terceiros.
+# Ambiente local de testes: a aplicação alvo e a stack de observabilidade.
+#
+#   quickpizza  → app de demonstração da Grafana, alvo dos testes (porta 3333)
+#   prometheus  → guarda as métricas: o k6 ENVIA as dele (remote write) e o Prometheus
+#                 COLETA as do QuickPizza em /metrics (porta 9090)
+#   grafana     → painel em tempo real lendo do Prometheus (porta 3000, ou GRAFANA_PORT)
+#
+# Só o app: `npm run app:up`. Tudo: `npm run obs:up`. Com Podman: COMPOSE="podman compose" npm run ...
 services:
   quickpizza:
-    image: ghcr.io/grafana/quickpizza-local:latest
+    image: ghcr.io/grafana/quickpizza-local:latest # mesma imagem do CI (service container)
     ports:
       - "3333:3333"
+
+  prometheus:
+    image: prom/prometheus:v3.16.0
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      # Aceita métricas ENVIADAS (push) em /api/v1/write. O k6 não é um alvo que o Prometheus
+      # consiga coletar: o teste é curto e termina, então ele empurra as métricas durante a execução.
+      - --web.enable-remote-write-receiver
+      # Mantém o histórico entre execuções para comparar testes (ex.: load de hoje vs. ontem)
+      - --storage.tsdb.retention.time=30d
+    volumes:
+      - ./observability/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    ports:
+      - "9090:9090"
+    depends_on:
+      - quickpizza
+
+  grafana:
+    image: grafana/grafana:13.3.2
+    environment:
+      # Uso local: o painel abre sem login, só para leitura (o Grafana 13 limita o acesso anônimo
+      # a Viewer). Para editar, entre com admin/admin. Nunca deixe um Grafana assim exposto.
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/k6-quickpizza.json
+    volumes:
+      # Provisioning: datasource e painel vêm de arquivos versionados, nada é configurado na mão
+      - ./observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports:
+      # Porta no host configurável: 3000 é comum em servidores de dev (ex.: GRAFANA_PORT=3001)
+      - "${GRAFANA_PORT:-3000}:3000"
+    depends_on:
+      - prometheus
+
+volumes:
+  prometheus-data:
