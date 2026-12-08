@@ -5,8 +5,8 @@ name: Performance Tests (k6)
 on:
   # Ao mudar um horário aqui, mude também no job `plan`, que identifica o gatilho pelo cron
   schedule:
-    - cron: '0 6 * * *' # diário, 03:00 em Brasília: load, pega regressão cedo
-    - cron: '0 7 * * 0' # domingo, 04:00 em Brasília: spike, stress e soak
+    - cron: '17 6 * * *' # diário, ~03:17 em Brasília: load, pega regressão cedo
+    - cron: '17 7 * * 0' # domingo, ~04:17 em Brasília: spike, stress e soak
   workflow_dispatch:
     inputs:
       test:
@@ -50,9 +50,9 @@ jobs:
             # falharia (ou passaria com folga demais) sem dizer nada sobre regressão.
             echo "::warning::Variável K6_RATE não definida: agendamento pulado até calibrar o runner (ver README)."
             tests='[]'
-          elif [ "$SCHEDULE" = "0 6 * * *" ]; then
+          elif [ "$SCHEDULE" = "17 6 * * *" ]; then
             tests='["load"]'
-          elif [ "$SCHEDULE" = "0 7 * * 0" ]; then
+          elif [ "$SCHEDULE" = "17 7 * * 0" ]; then
             tests='["spike","stress","soak"]'
           else
             # Cron mudado em on.schedule e não aqui: falha alto em vez de rodar a suíte errada

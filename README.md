@@ -234,9 +234,14 @@ Três workflows, sem passos duplicados:
 
 | Gatilho | Testes | Por quê |
 |---|---|---|
-| diário, 03:00 (Brasília) | load | ~7 min; pega regressão de performance no dia seguinte |
-| domingo, 04:00 (Brasília) | spike, stress, soak | ~45 min juntos; caros demais para rodar todo dia |
+| diário, ~03:17 (Brasília) | load | ~7 min; pega regressão de performance no dia seguinte |
+| domingo, ~04:17 (Brasília) | spike, stress, soak | ~45 min juntos; caros demais para rodar todo dia |
 | manual (`workflow_dispatch`) | o tipo escolhido | com `rate` opcional, para investigar ou calibrar |
+
+Os horários são aproximados. O GitHub enfileira os agendamentos e, com a fila carregada, atrasa ou até descarta
+execuções, principalmente em hora cheia: o primeiro load, marcado para `0 6 * * *`, só começou 12 horas depois.
+Por isso os crons ficam no minuto 17, fora do pico. Em repositório público, agendamentos também são desativados
+após 60 dias sem atividade no repositório.
 
 Decisões:
 
