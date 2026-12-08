@@ -14,7 +14,9 @@ quando introduzir algo novo, para que o autor consiga defender cada linha numa e
 
 [QuickPizza](https://github.com/grafana/quickpizza), app de demonstração da Grafana feita para praticar k6.
 
-- Local e no CI: container `ghcr.io/grafana/quickpizza-local:latest` na porta 3333 (`npm run app:up`).
+- Local e no CI: container `ghcr.io/grafana/quickpizza-local:0.15.32` na porta 3333 (`npm run app:up`).
+  Versão fixa no `docker-compose.yml` **e** no `k6-run.yml`: atualize os dois juntos e confira o painel do Grafana,
+  que depende dos nomes das métricas do app.
 - **Testes de carga (load, stress, spike, soak) rodam só contra o container local** (garantido por
   `ensureLocalTarget()` em `src/lib/guards.ts`, chamado no `setup()`), nunca contra
   `quickpizza.grafana.com`. A instância pública serve no máximo para smoke curto com 1–2 VUs.

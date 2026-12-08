@@ -5,7 +5,7 @@
   "description": "Testes de performance com k6 + TypeScript integrados ao GitHub Actions",
   "scripts": {
     "app:up": "${COMPOSE:-docker compose} up -d quickpizza",
-    "app:down": "${COMPOSE:-docker compose} down",
+    "app:down": "${COMPOSE:-docker compose} stop quickpizza",
     "obs:up": "${COMPOSE:-docker compose} up -d",
     "obs:down": "${COMPOSE:-docker compose} down",
     "test:smoke": "k6 run src/tests/smoke.test.ts",

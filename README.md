@@ -188,7 +188,7 @@ npm run test:load         # ~7 min
 npm run test:stress       # ~12 min
 npm run test:spike        # ~3 min
 npm run test:soak         # ~30 min
-npm run app:down
+npm run app:down          # para só o QuickPizza (obs:down derruba tudo)
 ```
 
 Load, stress, spike e soak geram também `reports/<teste>-dashboard.html`. Eles rodam **só contra o
@@ -238,7 +238,11 @@ npm run test:grafana -- stress -e STEP_DURATION=1m
 npm run obs:down                    # o histórico do Prometheus fica no volume (30 dias)
 ```
 
-O script imprime o link do painel já filtrado na execução. O Grafana abre sem login, só para leitura;
+O script imprime o link do painel já filtrado na execução e no período dela. Abrindo o Grafana direto, o painel
+mostra as últimas 24 h: escolha a execução em **Execução (testid)** e dê zoom no trecho dela. Para comparar
+execuções mais antigas, aumente o período (o Prometheus guarda 30 dias).
+
+As portas só escutam em `127.0.0.1`. O Grafana abre sem login, só para leitura;
 para editar o painel, entre com `admin`/`admin`. Porta 3000 ocupada? `GRAFANA_PORT=3001 npm run obs:up`
 (e o mesmo `GRAFANA_PORT` no `test:grafana`, para o link sair certo).
 
@@ -272,7 +276,9 @@ Se o k6 vê latência alta e o servidor não, o gargalo está antes do app: rede
 - **O resumo do painel bate com o do k6.** Os contadores do k6 são acumulados desde o início do teste, então
   `last_over_time` dá o total do fim. Conferi numa execução de load: 6388 requisições e p95 de 93,7 ms nos
   dois lados.
-- **Tudo versionado.** Datasource e painel vêm de arquivos (provisioning), e as imagens têm versão fixa.
+- **Tudo versionado.** Datasource e painel vêm de arquivos (provisioning), e as imagens têm versão fixa,
+  inclusive o QuickPizza (`0.15.32`, a mesma do CI). O painel depende dos nomes das métricas do app: com
+  `latest`, uma renomeação deixaria a visão do servidor vazia sem nenhum erro.
   Quem clona o repositório vê o mesmo painel, sem configurar nada na tela.
 - **Só local, por enquanto.** O CI continua com o resumo, o JUnit e o dashboard HTML do próprio k6: um
   Prometheus no runner morreria com o job. Guardar o histórico das execuções do CI fica para a Fase 5.

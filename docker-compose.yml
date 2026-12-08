@@ -6,11 +6,17 @@
 #   grafana     → painel em tempo real lendo do Prometheus (porta 3000, ou GRAFANA_PORT)
 #
 # Só o app: `npm run app:up`. Tudo: `npm run obs:up`. Com Podman: COMPOSE="podman compose" npm run ...
+#
+# Todas as portas escutam só em 127.0.0.1: nada fica aberto para a rede local (o Grafana tem
+# admin/admin e o remote write do Prometheus não tem autenticação).
 services:
   quickpizza:
-    image: ghcr.io/grafana/quickpizza-local:latest # mesma imagem do CI (service container)
+    # Versão fixa, a mesma do service container do CI (k6-run.yml): o painel depende dos nomes das
+    # métricas do app, e um `latest` que as renomeasse deixaria a visão do servidor vazia sem erro.
+    # Para atualizar, mude aqui e no CI juntos e confira o painel.
+    image: ghcr.io/grafana/quickpizza-local:0.15.32
     ports:
-      - "3333:3333"
+      - "127.0.0.1:3333:3333"
 
   prometheus:
     image: prom/prometheus:v3.16.0
@@ -25,7 +31,7 @@ services:
       - ./observability/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - prometheus-data:/prometheus
     ports:
-      - "9090:9090"
+      - "127.0.0.1:9090:9090"
     depends_on:
       - quickpizza
 
@@ -42,7 +48,7 @@ services:
       - ./observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
     ports:
       # Porta no host configurável: 3000 é comum em servidores de dev (ex.: GRAFANA_PORT=3001)
-      - "${GRAFANA_PORT:-3000}:3000"
+      - "127.0.0.1:${GRAFANA_PORT:-3000}:3000"
     depends_on:
       - prometheus
 

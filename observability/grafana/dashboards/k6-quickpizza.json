@@ -11,7 +11,7 @@
   "refresh": "5s",
   "schemaVersion": 41,
   "time": {
-    "from": "now-15m",
+    "from": "now-24h",
     "to": "now"
   },
   "templating": {
@@ -33,7 +33,7 @@
         "sort": 2,
         "multi": false,
         "includeAll": false,
-        "description": "Cada execução do npm run test:grafana tem um testid. A mais recente fica no topo."
+        "description": "Execuções com métricas no período do painel (padrão: 24 h). O link impresso pelo npm run test:grafana já abre na execução e no período certos."
       }
     ]
   },
@@ -240,8 +240,8 @@
     {
       "type": "stat",
       "id": 5,
-      "title": "Checks",
-      "description": "Taxa do PIOR check (cada check é uma série). SLO base: > 99% no geral.",
+      "title": "Checks (pior)",
+      "description": "Taxa do PIOR check: cada check é uma série, e o min() mostra o mais fraco. Não é a taxa agregada do resumo do k6: se um check passa em 50% e os outros em 100%, aqui aparece 50% e no k6 algo perto de 95%. A escolha é proposital: um check isolado falhando muito não se esconde na média.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
