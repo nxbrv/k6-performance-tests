@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>k6 Performance Tests · resultados</title>
+<style>
+  :root { color-scheme: light dark; --bg:#fff; --fg:#1d2330; --muted:#5d6676; --line:#e3e6eb; --card:#f6f7f9; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#111418; --fg:#e6e8eb; --muted:#9aa3ae; --line:#2a3038; --card:#1a1e24; } }
+  body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width:1100px; margin:0 auto; padding:24px 20px 64px; }
+  h1 { margin:0 0 4px; font-size:26px; } h2 { margin:0 0 4px; font-size:21px; text-transform:capitalize; }
+  a { color:#2a78d6; } code { font-size:13px; }
+  header p, .info, .meta { color:var(--muted); margin:4px 0; }
+  nav { margin:12px 0 4px; display:flex; gap:14px; flex-wrap:wrap; }
+  section { border-top:1px solid var(--line); padding:24px 0 8px; margin-top:16px; }
+  .cards { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:10px; margin:14px 0 8px; }
+  .cards div { background:var(--card); border-radius:8px; padding:10px 14px; }
+  .cards b { display:block; font-size:22px; } .cards span { color:var(--muted); font-size:13px; }
+  .badge { font-size:12px; font-weight:600; padding:2px 8px; border-radius:10px; vertical-align:middle; text-transform:none; }
+  .pass { background:#d7f2e2; color:#126b3b; } .fail { background:#fadcdc; color:#9b1c1c; } .limit { background:#fde9cf; color:#8a4a00; }
+  .failed { color:#b42318; }
+  .charts { display:grid; grid-template-columns:repeat(auto-fit, minmax(420px, 1fr)); gap:16px; margin:12px 0; }
+  figure { margin:0; } figcaption { font-weight:600; font-size:14px; margin-bottom:4px; }
+  svg { width:100%; height:auto; }
+  .grid { stroke:var(--line); } .axis { fill:var(--muted); font-size:11px; }
+  .limit { stroke:#d92d20; stroke-dasharray:5 4; } .limit-label { fill:#d92d20; font-size:11px; }
+  .legend { display:flex; gap:12px; flex-wrap:wrap; font-size:12px; color:var(--muted); }
+  .legend i { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:4px; }
+  table { border-collapse:collapse; width:100%; font-size:14px; margin:8px 0; }
+  th, td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--line); }
+  th { color:var(--muted); font-weight:600; }
+  details summary { cursor:pointer; color:var(--muted); margin:8px 0; }
+  footer { color:var(--muted); font-size:13px; margin-top:32px; }
+</style>
+</head>
+<body><main>
+<header>
+  <h1>k6 Performance Tests · resultados</h1>
+  <p>Histórico das execuções agendadas no GitHub Actions contra o <a href="https://github.com/grafana/quickpizza">QuickPizza</a>,
+  rodando em container no próprio runner. Atualizado em 07/12/2026, 15:01 (horário de Brasília).</p>
+  <nav><a href="#load">load</a><a href="#spike">spike</a><a href="#stress">stress</a><a href="#soak">soak</a><a href="https://github.com/nxbrv/k6-performance-tests">repositório</a><a href="https://github.com/nxbrv/k6-performance-tests#resultados">análise dos resultados</a></nav>
+</header>
+<section id="load">
+<h2>load <span class="badge pass">passou</span></h2>
+<p class="info">Carga normal esperada (taxa base) por ~7 min. Critério: SLOs base.</p>
+<div class="cards">
+  <div><b>94 ms</b><span>p(95) geral</span></div>
+  <div><b>0.00%</b><span>erros</span></div>
+  <div><b>20.788</b><span>requisições</span></div>
+  <div><b>20 it/s</b><span>taxa base</span></div>
+  <div><b>8/8</b><span>thresholds ok</span></div>
+</div>
+<p class="meta">Última execução: 07/12/2026, 15:01 · commit <code>a6e6c8b</code>
+ · <a href="runs/202612071801-load-47885719446/dashboard.html">relatório completo do k6</a> · <a href="https://github.com/nxbrv/k6-performance-tests/actions/runs/47885719446">run no GitHub</a></p>
+
+
+<div class="charts">
+<figure><figcaption>p(95) por execução</figcaption>
+<svg viewBox="0 0 760 230" role="img" aria-label="p(95) por execução"><line x1="64" x2="744" y1="196" y2="196" class="grid"/><text x="56" y="200" class="axis" text-anchor="end">0 ms</text><line x1="64" x2="744" y1="154" y2="154" class="grid"/><text x="56" y="158" class="axis" text-anchor="end">230 ms</text><line x1="64" x2="744" y1="112" y2="112" class="grid"/><text x="56" y="116" class="axis" text-anchor="end">460 ms</text><line x1="64" x2="744" y1="70" y2="70" class="grid"/><text x="56" y="74" class="axis" text-anchor="end">690 ms</text><line x1="64" x2="744" y1="28" y2="28" class="grid"/><text x="56" y="32" class="axis" text-anchor="end">920 ms</text><line x1="64" x2="744" y1="49.91304347826085" y2="49.91304347826085" class="limit"/><text x="744" y="44.91304347826085" class="limit-label" text-anchor="end">limite 800 ms</text><path d="M64.0,179.3L744.0,178.8" fill="none" stroke="#2a78d6" stroke-width="2"/><circle cx="64" cy="179.32217364478262" r="3.5" fill="#2a78d6"><title>geral · 06/12/2026, 20:42 · 91 ms</title></circle><circle cx="744" cy="178.76976014434783" r="3.5" fill="#2a78d6"><title>geral · 07/12/2026, 15:01 · 94 ms</title></circle><text x="64" y="220" class="axis">06/12/2026, 20:42</text><text x="744" y="220" class="axis" text-anchor="end">07/12/2026, 15:01</text></svg></figure>
+<figure><figcaption>Taxa de erro por execução</figcaption>
+<svg viewBox="0 0 760 230" role="img" aria-label="Taxa de erro por execução"><line x1="64" x2="744" y1="196" y2="196" class="grid"/><text x="56" y="200" class="axis" text-anchor="end">0.00%</text><line x1="64" x2="744" y1="154" y2="154" class="grid"/><text x="56" y="158" class="axis" text-anchor="end">0.57%</text><line x1="64" x2="744" y1="112" y2="112" class="grid"/><text x="56" y="116" class="axis" text-anchor="end">1.15%</text><line x1="64" x2="744" y1="69.99999999999997" y2="69.99999999999997" class="grid"/><text x="56" y="73.99999999999997" class="axis" text-anchor="end">1.73%</text><line x1="64" x2="744" y1="28" y2="28" class="grid"/><text x="56" y="32" class="axis" text-anchor="end">2.30%</text><path d="M64.0,196.0L744.0,196.0" fill="none" stroke="#2a78d6" stroke-width="2"/><circle cx="64" cy="196" r="3.5" fill="#2a78d6"><title>geral · 06/12/2026, 20:42 · 0.00%</title></circle><circle cx="744" cy="196" r="3.5" fill="#2a78d6"><title>geral · 07/12/2026, 15:01 · 0.00%</title></circle><text x="64" y="220" class="axis">06/12/2026, 20:42</text><text x="744" y="220" class="axis" text-anchor="end">07/12/2026, 15:01</text></svg></figure>
+</div>
+<details><summary>Histórico (últimas 2 de 2)</summary>
+<table><thead><tr><th>Data</th><th>Resultado</th><th>Taxa</th><th>p(95)</th><th>Erros</th><th>Requisições</th><th>Gatilho</th><th></th></tr></thead>
+<tbody><tr>
+  <td>07/12/2026, 15:01</td><td><span class="badge pass">passou</span></td><td>20 it/s</td>
+  <td>94 ms</td><td>0.00%</td><td>20.788</td>
+  <td>agendado</td>
+  <td><a href="runs/202612071801-load-47885719446/dashboard.html">relatório</a> <a href="https://github.com/nxbrv/k6-performance-tests/actions/runs/47885719446">run</a></td>
+</tr><tr>
+  <td>06/12/2026, 20:42</td><td><span class="badge pass">passou</span></td><td>20 it/s</td>
+  <td>91 ms</td><td>0.00%</td><td>20.788</td>
+  <td>manual</td>
+  <td><a href="runs/202612062342-load-47717835696/dashboard.html">relatório</a> <a href="https://github.com/nxbrv/k6-performance-tests/actions/runs/47717835696">run</a></td>
+</tr></tbody></table></details>
+</section>
+<section id="spike">
+<h2>spike <span class="badge pass">passou</span></h2>
+<p class="info">Pico súbito de 3x a taxa base e recuperação. O pico tem critério relaxado; a recuperação volta aos SLOs base.</p>
+<div class="cards">
+  <div><b>97 ms</b><span>p(95) geral</span></div>
+  <div><b>0.00%</b><span>erros</span></div>
+  <div><b>18.598</b><span>requisições</span></div>
+  <div><b>20 it/s</b><span>taxa base</span></div>
+  <div><b>13/13</b><span>thresholds ok</span></div>
+</div>
+<p class="meta">Última execução: 06/12/2026, 20:42 · commit <code>a6e6c8b</code>
+ · <a href="runs/202612062342-spike-47717839058/dashboard.html">relatório completo do k6</a> · <a href="https://github.com/nxbrv/k6-performance-tests/actions/runs/47717839058">run no GitHub</a></p>
+
+<table><thead><tr><th>Scenario</th><th>p(95)</th><th>Limite</th><th>Erros</th><th>Ok</th></tr></thead><tbody><tr><td>pico</td><td>96 ms</td><td>3.00 s</td><td>0.00%</td><td>✅</td></tr><tr><td>recuperacao</td><td>98 ms</td><td>800 ms</td><td>0.00%</td><td>✅</td></tr></tbody></table>
+<div class="charts">
+<figure><figcaption>p(95) por execução</figcaption>
+<svg viewBox="0 0 760 230" role="img" aria-label="p(95) por execução"><line x1="64" x2="744" y1="196" y2="196" class="grid"/><text x="56" y="200" class="axis" text-anchor="end">0 ms</text><line x1="64" x2="744" y1="154" y2="154" class="grid"/><text x="56" y="158" class="axis" text-anchor="end">862 ms</text><line x1="64" x2="744" y1="112" y2="112" class="grid"/><text x="56" y="116" class="axis" text-anchor="end">1.72 s</text><line x1="64" x2="744" y1="70" y2="70" class="grid"/><text x="56" y="74" class="axis" text-anchor="end">2.59 s</text><line x1="64" x2="744" y1="28" y2="28" class="grid"/><text x="56" y="32" class="axis" text-anchor="end">3.45 s</text><line x1="64" x2="744" y1="49.91304347826085" y2="49.91304347826085" class="limit"/><text x="744" y="44.91304347826085" class="limit-label" text-anchor="end">limite 3.00 s</text><line x1="64" x2="744" y1="157.04347826086956" y2="157.04347826086956" class="limit"/><text x="744" y="152.04347826086956" class="limit-label" text-anchor="end">limite 800 ms</text><path d="M404.0,191.3" fill="none" stroke="#2a78d6" stroke-width="2"/><circle cx="404" cy="191.30320149286956" r="3.5" fill="#2a78d6"><title>pico · 06/12/2026, 20:42 · 96 ms</title></circle><path d="M404.0,191.2" fill="none" stroke="#e8710a" stroke-width="2"/><circle cx="404" cy="191.2045550093913" r="3.5" fill="#e8710a"><title>recuperacao · 06/12/2026, 20:42 · 98 ms</title></circle><text x="64" y="220" class="axis">06/12/2026, 20:42</text></svg><div class="legend"><span><i style="background:#2a78d6"></i>pico</span><span><i style="background:#e8710a"></i>recuperacao</span></div></figure>
+<figure><figcaption>Taxa de erro por execução</figcaption>
+<svg viewBox="0 0 760 230" role="img" aria-label="Taxa de erro por execução"><line x1="64" x2="744" y1="196" y2="196" class="grid"/><text x="56" y="200" class="axis" text-anchor="end">0.00%</text><line x1="64" x2="744" y1="154" y2="154" class="grid"/><text x="56" y="158" class="axis" text-anchor="end">0.57%</text><line x1="64" x2="744" y1="112" y2="112" class="grid"/><text x="56" y="116" class="axis" text-anchor="end">1.15%</text><line x1="64" x2="744" y1="69.99999999999997" y2="69.99999999999997" class="grid"/><text x="56" y="73.99999999999997" class="axis" text-anchor="end">1.73%</text><line x1="64" x2="744" y1="28" y2="28" class="grid"/><text x="56" y="32" class="axis" text-anchor="end">2.30%</text><path d="M404.0,196.0" fill="none" stroke="#2a78d6" stroke-width="2"/><circle cx="404" cy="196" r="3.5" fill="#2a78d6"><title>pico · 06/12/2026, 20:42 · 0.00%</title></circle><path d="M404.0,196.0" fill="none" stroke="#e8710a" stroke-width="2"/><circle cx="404" cy="196" r="3.5" fill="#e8710a"><title>recuperacao · 06/12/2026, 20:42 · 0.00%</title></circle><text x="64" y="220" class="axis">06/12/2026, 20:42</text></svg><div class="legend"><span><i style="background:#2a78d6"></i>pico</span><span><i style="background:#e8710a"></i>recuperacao</span></div></figure>
+</div>
+<details><summary>Histórico (últimas 1 de 1)</summary>
+<table><thead><tr><th>Data</th><th>Resultado</th><th>Taxa</th><th>p(95)</th><th>Erros</th><th>Requisições</th><th>Gatilho</th><th></th></tr></thead>
+<tbody><tr>
+  <td>06/12/2026, 20:42</td><td><span class="badge pass">passou</span></td><td>20 it/s</td>
+  <td>97 ms</td><td>0.00%</td><td>18.598</td>
+  <td>manual</td>
+  <td><a href="runs/202612062342-spike-47717839058/dashboard.html">relatório</a> <a href="https://github.com/nxbrv/k6-performance-tests/actions/runs/47717839058">run</a></td>
+</tr></tbody></table></details>
+</section>
+<section id="stress">
+<h2>stress <span class="badge limit">limite encontrado</span></h2>
+<p class="info">Degraus de 1x a 4x a taxa base. Exploratório: threshold falhando no degrau mais alto é o limite encontrado, não regressão.</p>
+<div class="cards">
+  <div><b>879 ms</b><span>p(95) geral</span></div>
+  <div><b>1.86%</b><span>erros</span></div>
+  <div><b>84.855</b><span>requisições</span></div>
+  <div><b>20 it/s</b><span>taxa base</span></div>
+  <div><b>16/17</b><span>thresholds ok</span></div>
+</div>
+<p class="meta">Última execução: 06/12/2026, 20:28 · commit <code>a6e6c8b</code>
+ · <a href="runs/202612062328-stress-47716393140/dashboard.html">relatório completo do k6</a> · <a href="https://github.com/nxbrv/k6-performance-tests/actions/runs/47716393140">run no GitHub</a></p>
+<p class="failed">Thresholds que falharam: <code>checks{scenario:degrau_4x}: rate&gt;0.95</code></p>
+<table><thead><tr><th>Scenario</th><th>p(95)</th><th>Limite</th><th>Erros</th><th>Ok</th></tr></thead><tbody><tr><td>degrau_1x</td><td>92 ms</td><td>2.00 s</td><td>0.00%</td><td>✅</td></tr><tr><td>degrau_2x</td><td>96 ms</td><td>2.00 s</td><td>0.00%</td><td>✅</td></tr><tr><td>degrau_3x</td><td>122 ms</td><td>2.00 s</td><td>0.00%</td><td>✅</td></tr><tr><td>degrau_4x</td><td>1.14 s</td><td>2.00 s</td><td>4.71%</td><td>❌</td></tr></tbody></table>
+<div class="charts">
+<figure><figcaption>p(95) por execução</figcaption>
+<svg viewBox="0 0 760 230" role="img" aria-label="p(95) por execução"><line x1="64" x2="744" y1="196" y2="196" class="grid"/><text x="56" y="200" class="axis" text-anchor="end">0 ms</text><line x1="64" x2="744" y1="154" y2="154" class="grid"/><text x="56" y="158" class="axis" text-anchor="end">575 ms</text><line x1="64" x2="744" y1="112" y2="112" class="grid"/><text x="56" y="116" class="axis" text-anchor="end">1.15 s</text><line x1="64" x2="744" y1="70" y2="70" class="grid"/><text x="56" y="74" class="axis" text-anchor="end">1.73 s</text><line x1="64" x2="744" y1="28" y2="28" class="grid"/><text x="56" y="32" class="axis" text-anchor="end">2.30 s</text><line x1="64" x2="744" y1="49.913043478260875" y2="49.913043478260875" class="limit"/><text x="744" y="44.913043478260875" class="limit-label" text-anchor="end">limite 2.00 s</text><path d="M404.0,189.3" fill="none" stroke="#2a78d6" stroke-width="2"/><circle cx="404" cy="189.30416951356523" r="3.5" fill="#2a78d6"><title>degrau_1x · 06/12/2026, 20:28 · 92 ms</title></circle><path d="M404.0,189.0" fill="none" stroke="#e8710a" stroke-width="2"/><circle cx="404" cy="188.96460100730434" r="3.5" fill="#e8710a"><title>degrau_2x · 06/12/2026, 20:28 · 96 ms</title></circle><path d="M404.0,187.1" fill="none" stroke="#1e9e5a" stroke-width="2"/><circle cx="404" cy="187.08632834226086" r="3.5" fill="#1e9e5a"><title>degrau_3x · 06/12/2026, 20:28 · 122 ms</title></circle><path d="M404.0,112.9" fill="none" stroke="#c43d7a" stroke-width="2"/><circle cx="404" cy="112.85542550800002" r="3.5" fill="#c43d7a"><title>degrau_4x · 06/12/2026, 20:28 · 1.14 s</title></circle><text x="64" y="220" class="axis">06/12/2026, 20:28</text></svg><div class="legend"><span><i style="background:#2a78d6"></i>degrau_1x</span><span><i style="background:#e8710a"></i>degrau_2x</span><span><i style="background:#1e9e5a"></i>degrau_3x</span><span><i style="background:#c43d7a"></i>degrau_4x</span></div></figure>
+<figure><figcaption>Taxa de erro por execução</figcaption>
+<svg viewBox="0 0 760 230" role="img" aria-label="Taxa de erro por execução"><line x1="64" x2="744" y1="196" y2="196" class="grid"/><text x="56" y="200" class="axis" text-anchor="end">0.00%</text><line x1="64" x2="744" y1="154" y2="154" class="grid"/><text x="56" y="158" class="axis" text-anchor="end">1.35%</text><line x1="64" x2="744" y1="112" y2="112" class="grid"/><text x="56" y="116" class="axis" text-anchor="end">2.71%</text><line x1="64" x2="744" y1="70" y2="70" class="grid"/><text x="56" y="74" class="axis" text-anchor="end">4.06%</text><line x1="64" x2="744" y1="28" y2="28" class="grid"/><text x="56" y="32" class="axis" text-anchor="end">5.42%</text><path d="M404.0,196.0" fill="none" stroke="#2a78d6" stroke-width="2"/><circle cx="404" cy="196" r="3.5" fill="#2a78d6"><title>degrau_1x · 06/12/2026, 20:28 · 0.00%</title></circle><path d="M404.0,196.0" fill="none" stroke="#e8710a" stroke-width="2"/><circle cx="404" cy="196" r="3.5" fill="#e8710a"><title>degrau_2x · 06/12/2026, 20:28 · 0.00%</title></circle><path d="M404.0,196.0" fill="none" stroke="#1e9e5a" stroke-width="2"/><circle cx="404" cy="196" r="3.5" fill="#1e9e5a"><title>degrau_3x · 06/12/2026, 20:28 · 0.00%</title></circle><path d="M404.0,49.9" fill="none" stroke="#c43d7a" stroke-width="2"/><circle cx="404" cy="49.91304347826085" r="3.5" fill="#c43d7a"><title>degrau_4x · 06/12/2026, 20:28 · 4.71%</title></circle><text x="64" y="220" class="axis">06/12/2026, 20:28</text></svg><div class="legend"><span><i style="background:#2a78d6"></i>degrau_1x</span><span><i style="background:#e8710a"></i>degrau_2x</span><span><i style="background:#1e9e5a"></i>degrau_3x</span><span><i style="background:#c43d7a"></i>degrau_4x</span></div></figure>
+</div>
+<details><summary>Histórico (últimas 1 de 1)</summary>
+<table><thead><tr><th>Data</th><th>Resultado</th><th>Taxa</th><th>p(95)</th><th>Erros</th><th>Requisições</th><th>Gatilho</th><th></th></tr></thead>
+<tbody><tr>
+  <td>06/12/2026, 20:28</td><td><span class="badge limit">limite encontrado</span></td><td>20 it/s</td>
+  <td>879 ms</td><td>1.86%</td><td>84.855</td>
+  <td>manual</td>
+  <td><a href="runs/202612062328-stress-47716393140/dashboard.html">relatório</a> <a href="https://github.com/nxbrv/k6-performance-tests/actions/runs/47716393140">run</a></td>
+</tr></tbody></table></details>
+</section>
+<section id="soak">
+<h2>soak <span class="badge pass">passou</span></h2>
+<p class="info">Taxa base constante por 30 min, para achar degradação com o tempo (vazamento, filas, conexões).</p>
+<div class="cards">
+  <div><b>96 ms</b><span>p(95) geral</span></div>
+  <div><b>0.00%</b><span>erros</span></div>
+  <div><b>108.004</b><span>requisições</span></div>
+  <div><b>20 it/s</b><span>taxa base</span></div>
+  <div><b>8/8</b><span>thresholds ok</span></div>
+</div>
+<p class="meta">Última execução: 06/12/2026, 20:42 · commit <code>a6e6c8b</code>
+ · <a href="runs/202612062342-soak-47717842770/dashboard.html">relatório completo do k6</a> · <a href="https://github.com/nxbrv/k6-performance-tests/actions/runs/47717842770">run no GitHub</a></p>
+
+
+<div class="charts">
+<figure><figcaption>p(95) por execução</figcaption>
+<svg viewBox="0 0 760 230" role="img" aria-label="p(95) por execução"><line x1="64" x2="744" y1="196" y2="196" class="grid"/><text x="56" y="200" class="axis" text-anchor="end">0 ms</text><line x1="64" x2="744" y1="154" y2="154" class="grid"/><text x="56" y="158" class="axis" text-anchor="end">230 ms</text><line x1="64" x2="744" y1="112" y2="112" class="grid"/><text x="56" y="116" class="axis" text-anchor="end">460 ms</text><line x1="64" x2="744" y1="70" y2="70" class="grid"/><text x="56" y="74" class="axis" text-anchor="end">690 ms</text><line x1="64" x2="744" y1="28" y2="28" class="grid"/><text x="56" y="32" class="axis" text-anchor="end">920 ms</text><line x1="64" x2="744" y1="49.91304347826085" y2="49.91304347826085" class="limit"/><text x="744" y="44.91304347826085" class="limit-label" text-anchor="end">limite 800 ms</text><path d="M404.0,178.4" fill="none" stroke="#2a78d6" stroke-width="2"/><circle cx="404" cy="178.43759761130434" r="3.5" fill="#2a78d6"><title>geral · 06/12/2026, 20:42 · 96 ms</title></circle><text x="64" y="220" class="axis">06/12/2026, 20:42</text></svg></figure>
+<figure><figcaption>Taxa de erro por execução</figcaption>
+<svg viewBox="0 0 760 230" role="img" aria-label="Taxa de erro por execução"><line x1="64" x2="744" y1="196" y2="196" class="grid"/><text x="56" y="200" class="axis" text-anchor="end">0.00%</text><line x1="64" x2="744" y1="154" y2="154" class="grid"/><text x="56" y="158" class="axis" text-anchor="end">0.57%</text><line x1="64" x2="744" y1="112" y2="112" class="grid"/><text x="56" y="116" class="axis" text-anchor="end">1.15%</text><line x1="64" x2="744" y1="69.99999999999997" y2="69.99999999999997" class="grid"/><text x="56" y="73.99999999999997" class="axis" text-anchor="end">1.73%</text><line x1="64" x2="744" y1="28" y2="28" class="grid"/><text x="56" y="32" class="axis" text-anchor="end">2.30%</text><path d="M404.0,196.0" fill="none" stroke="#2a78d6" stroke-width="2"/><circle cx="404" cy="196" r="3.5" fill="#2a78d6"><title>geral · 06/12/2026, 20:42 · 0.00%</title></circle><text x="64" y="220" class="axis">06/12/2026, 20:42</text></svg></figure>
+</div>
+<details><summary>Histórico (últimas 1 de 1)</summary>
+<table><thead><tr><th>Data</th><th>Resultado</th><th>Taxa</th><th>p(95)</th><th>Erros</th><th>Requisições</th><th>Gatilho</th><th></th></tr></thead>
+<tbody><tr>
+  <td>06/12/2026, 20:42</td><td><span class="badge pass">passou</span></td><td>20 it/s</td>
+  <td>96 ms</td><td>0.00%</td><td>108.004</td>
+  <td>manual</td>
+  <td><a href="runs/202612062342-soak-47717842770/dashboard.html">relatório</a> <a href="https://github.com/nxbrv/k6-performance-tests/actions/runs/47717842770">run</a></td>
+</tr></tbody></table></details>
+</section>
+<footer>Gerado por <code>scripts/pages/build-site.mjs</code> a partir de 5 execuções.
+Os gráficos comparam execuções entre si: compare só pontos com a mesma taxa base.</footer>
+</main></body></html>

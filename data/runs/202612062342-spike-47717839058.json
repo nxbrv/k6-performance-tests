@@ -1,0 +1,42 @@
+{
+  "id": "202612062342-spike-47717839058",
+  "date": "2026-12-06T23:42:48.000Z",
+  "runId": "47717839058",
+  "runUrl": "https://github.com/nxbrv/k6-performance-tests/actions/runs/47717839058",
+  "event": "workflow_dispatch",
+  "sha": "a6e6c8b647b8ec8b9674d1465915335295488579",
+  "dashboard": "runs/202612062342-spike-47717839058/dashboard.html",
+  "test": "spike",
+  "baseRate": 20,
+  "durationS": 173,
+  "status": "pass",
+  "thresholds": {
+    "total": 13,
+    "failed": []
+  },
+  "global": {
+    "requests": 18598,
+    "rps": 107.47114881623207,
+    "p95": 97.01025059999998,
+    "p95Limit": null,
+    "avg": 22.51780925174747,
+    "max": 192.803773,
+    "errorRate": 0,
+    "checksRate": 1,
+    "dropped": 0
+  },
+  "scenarios": {
+    "pico": {
+      "p95": 96.4521121999999,
+      "p95Limit": 3000,
+      "errorRate": 0,
+      "ok": true
+    },
+    "recuperacao": {
+      "p95": 98.47788819999998,
+      "p95Limit": 800,
+      "errorRate": 0,
+      "ok": true
+    }
+  }
+}

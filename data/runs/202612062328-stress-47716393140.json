@@ -1,0 +1,56 @@
+{
+  "id": "202612062328-stress-47716393140",
+  "date": "2026-12-06T23:28:16.000Z",
+  "runId": "47716393140",
+  "runUrl": "https://github.com/nxbrv/k6-performance-tests/actions/runs/47716393140",
+  "event": "workflow_dispatch",
+  "sha": "a6e6c8b647b8ec8b9674d1465915335295488579",
+  "dashboard": "runs/202612062328-stress-47716393140/dashboard.html",
+  "test": "stress",
+  "baseRate": 20,
+  "durationS": 604,
+  "status": "fail",
+  "thresholds": {
+    "total": 17,
+    "failed": [
+      "checks{scenario:degrau_4x}: rate>0.95"
+    ]
+  },
+  "global": {
+    "requests": 84855,
+    "rps": 140.5533877118327,
+    "p95": 878.7737061000005,
+    "p95Limit": null,
+    "avg": 147.71667001310442,
+    "max": 5492.695592,
+    "errorRate": 0.018608214012138354,
+    "checksRate": 0.9722168458466032,
+    "dropped": 0
+  },
+  "scenarios": {
+    "degrau_1x": {
+      "p95": 91.66910785,
+      "p95Limit": 2000,
+      "errorRate": 0,
+      "ok": true
+    },
+    "degrau_2x": {
+      "p95": 96.31796239999998,
+      "p95Limit": 2000,
+      "errorRate": 0,
+      "ok": true
+    },
+    "degrau_3x": {
+      "p95": 122.0324096,
+      "p95Limit": 2000,
+      "errorRate": 0,
+      "ok": true
+    },
+    "degrau_4x": {
+      "p95": 1138.2888174499997,
+      "p95Limit": 2000,
+      "errorRate": 0.047109016051077035,
+      "ok": false
+    }
+  }
+}
