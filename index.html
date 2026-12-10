@@ -38,32 +38,37 @@
 <header>
   <h1>k6 Performance Tests · resultados</h1>
   <p>Histórico das execuções agendadas no GitHub Actions contra o <a href="https://github.com/grafana/quickpizza">QuickPizza</a>,
-  rodando em container no próprio runner. Atualizado em 09/12/2026, 17:56 (horário de Brasília).</p>
+  rodando em container no próprio runner. Atualizado em 10/12/2026, 19:40 (horário de Brasília).</p>
   <nav><a href="#load">load</a><a href="#spike">spike</a><a href="#stress">stress</a><a href="#soak">soak</a><a href="https://github.com/nxbrv/k6-performance-tests">repositório</a><a href="https://github.com/nxbrv/k6-performance-tests#resultados">análise dos resultados</a></nav>
 </header>
 <section id="load">
 <h2>load <span class="badge pass">passou</span></h2>
 <p class="info">Carga normal esperada (taxa base) por ~7 min. Critério: SLOs base.</p>
 <div class="cards">
-  <div><b>94 ms</b><span>p(95) geral</span></div>
+  <div><b>92 ms</b><span>p(95) geral</span></div>
   <div><b>0.00%</b><span>erros</span></div>
   <div><b>20.788</b><span>requisições</span></div>
   <div><b>20 it/s</b><span>taxa base</span></div>
   <div><b>8/8</b><span>thresholds ok</span></div>
 </div>
-<p class="meta">Última execução: 09/12/2026, 17:56 · commit <code>3e2070c</code>
- · <a href="runs/202612092056-load-48402005791/dashboard.html">relatório completo do k6</a> · <a href="https://github.com/nxbrv/k6-performance-tests/actions/runs/48402005791">run no GitHub</a></p>
+<p class="meta">Última execução: 10/12/2026, 19:40 · commit <code>3e2070c</code>
+ · <a href="runs/202612102240-load-48663526913/dashboard.html">relatório completo do k6</a> · <a href="https://github.com/nxbrv/k6-performance-tests/actions/runs/48663526913">run no GitHub</a></p>
 
 
 <div class="charts">
 <figure><figcaption>p(95) por execução</figcaption>
-<svg viewBox="0 0 760 230" role="img" aria-label="p(95) por execução"><line x1="64" x2="744" y1="196" y2="196" class="grid"/><text x="56" y="200" class="axis" text-anchor="end">0 ms</text><line x1="64" x2="744" y1="154" y2="154" class="grid"/><text x="56" y="158" class="axis" text-anchor="end">230 ms</text><line x1="64" x2="744" y1="112" y2="112" class="grid"/><text x="56" y="116" class="axis" text-anchor="end">460 ms</text><line x1="64" x2="744" y1="70" y2="70" class="grid"/><text x="56" y="74" class="axis" text-anchor="end">690 ms</text><line x1="64" x2="744" y1="28" y2="28" class="grid"/><text x="56" y="32" class="axis" text-anchor="end">920 ms</text><line x1="64" x2="744" y1="49.91304347826085" y2="49.91304347826085" class="limit"/><text x="744" y="44.91304347826085" class="limit-label" text-anchor="end">limite 800 ms</text><path d="M64.0,179.3L404.0,178.8L744.0,178.9" fill="none" stroke="#2a78d6" stroke-width="2"/><circle cx="64" cy="179.32217364478262" r="3.5" fill="#2a78d6"><title>geral · 06/12/2026, 20:42 · 91 ms</title></circle><circle cx="404" cy="178.76976014434783" r="3.5" fill="#2a78d6"><title>geral · 07/12/2026, 15:01 · 94 ms</title></circle><circle cx="744" cy="178.85772361130435" r="3.5" fill="#2a78d6"><title>geral · 09/12/2026, 17:56 · 94 ms</title></circle><text x="64" y="220" class="axis">06/12/2026, 20:42</text><text x="744" y="220" class="axis" text-anchor="end">09/12/2026, 17:56</text></svg></figure>
+<svg viewBox="0 0 760 230" role="img" aria-label="p(95) por execução"><line x1="64" x2="744" y1="196" y2="196" class="grid"/><text x="56" y="200" class="axis" text-anchor="end">0 ms</text><line x1="64" x2="744" y1="154" y2="154" class="grid"/><text x="56" y="158" class="axis" text-anchor="end">230 ms</text><line x1="64" x2="744" y1="112" y2="112" class="grid"/><text x="56" y="116" class="axis" text-anchor="end">460 ms</text><line x1="64" x2="744" y1="70" y2="70" class="grid"/><text x="56" y="74" class="axis" text-anchor="end">690 ms</text><line x1="64" x2="744" y1="28" y2="28" class="grid"/><text x="56" y="32" class="axis" text-anchor="end">920 ms</text><line x1="64" x2="744" y1="49.91304347826085" y2="49.91304347826085" class="limit"/><text x="744" y="44.91304347826085" class="limit-label" text-anchor="end">limite 800 ms</text><path d="M64.0,179.3L290.7,178.8L517.3,178.9L744.0,179.2" fill="none" stroke="#2a78d6" stroke-width="2"/><circle cx="64" cy="179.32217364478262" r="3.5" fill="#2a78d6"><title>geral · 06/12/2026, 20:42 · 91 ms</title></circle><circle cx="290.66666666666663" cy="178.76976014434783" r="3.5" fill="#2a78d6"><title>geral · 07/12/2026, 15:01 · 94 ms</title></circle><circle cx="517.3333333333333" cy="178.85772361130435" r="3.5" fill="#2a78d6"><title>geral · 09/12/2026, 17:56 · 94 ms</title></circle><circle cx="744" cy="179.2425410147826" r="3.5" fill="#2a78d6"><title>geral · 10/12/2026, 19:40 · 92 ms</title></circle><text x="64" y="220" class="axis">06/12/2026, 20:42</text><text x="744" y="220" class="axis" text-anchor="end">10/12/2026, 19:40</text></svg></figure>
 <figure><figcaption>Taxa de erro por execução</figcaption>
-<svg viewBox="0 0 760 230" role="img" aria-label="Taxa de erro por execução"><line x1="64" x2="744" y1="196" y2="196" class="grid"/><text x="56" y="200" class="axis" text-anchor="end">0.00%</text><line x1="64" x2="744" y1="154" y2="154" class="grid"/><text x="56" y="158" class="axis" text-anchor="end">0.57%</text><line x1="64" x2="744" y1="112" y2="112" class="grid"/><text x="56" y="116" class="axis" text-anchor="end">1.15%</text><line x1="64" x2="744" y1="69.99999999999997" y2="69.99999999999997" class="grid"/><text x="56" y="73.99999999999997" class="axis" text-anchor="end">1.73%</text><line x1="64" x2="744" y1="28" y2="28" class="grid"/><text x="56" y="32" class="axis" text-anchor="end">2.30%</text><path d="M64.0,196.0L404.0,196.0L744.0,196.0" fill="none" stroke="#2a78d6" stroke-width="2"/><circle cx="64" cy="196" r="3.5" fill="#2a78d6"><title>geral · 06/12/2026, 20:42 · 0.00%</title></circle><circle cx="404" cy="196" r="3.5" fill="#2a78d6"><title>geral · 07/12/2026, 15:01 · 0.00%</title></circle><circle cx="744" cy="196" r="3.5" fill="#2a78d6"><title>geral · 09/12/2026, 17:56 · 0.00%</title></circle><text x="64" y="220" class="axis">06/12/2026, 20:42</text><text x="744" y="220" class="axis" text-anchor="end">09/12/2026, 17:56</text></svg></figure>
+<svg viewBox="0 0 760 230" role="img" aria-label="Taxa de erro por execução"><line x1="64" x2="744" y1="196" y2="196" class="grid"/><text x="56" y="200" class="axis" text-anchor="end">0.00%</text><line x1="64" x2="744" y1="154" y2="154" class="grid"/><text x="56" y="158" class="axis" text-anchor="end">0.57%</text><line x1="64" x2="744" y1="112" y2="112" class="grid"/><text x="56" y="116" class="axis" text-anchor="end">1.15%</text><line x1="64" x2="744" y1="69.99999999999997" y2="69.99999999999997" class="grid"/><text x="56" y="73.99999999999997" class="axis" text-anchor="end">1.73%</text><line x1="64" x2="744" y1="28" y2="28" class="grid"/><text x="56" y="32" class="axis" text-anchor="end">2.30%</text><path d="M64.0,196.0L290.7,196.0L517.3,196.0L744.0,196.0" fill="none" stroke="#2a78d6" stroke-width="2"/><circle cx="64" cy="196" r="3.5" fill="#2a78d6"><title>geral · 06/12/2026, 20:42 · 0.00%</title></circle><circle cx="290.66666666666663" cy="196" r="3.5" fill="#2a78d6"><title>geral · 07/12/2026, 15:01 · 0.00%</title></circle><circle cx="517.3333333333333" cy="196" r="3.5" fill="#2a78d6"><title>geral · 09/12/2026, 17:56 · 0.00%</title></circle><circle cx="744" cy="196" r="3.5" fill="#2a78d6"><title>geral · 10/12/2026, 19:40 · 0.00%</title></circle><text x="64" y="220" class="axis">06/12/2026, 20:42</text><text x="744" y="220" class="axis" text-anchor="end">10/12/2026, 19:40</text></svg></figure>
 </div>
-<details><summary>Histórico (últimas 3 de 3)</summary>
+<details><summary>Histórico (últimas 4 de 4)</summary>
 <table><thead><tr><th>Data</th><th>Resultado</th><th>Taxa</th><th>p(95)</th><th>Erros</th><th>Requisições</th><th>Gatilho</th><th></th></tr></thead>
 <tbody><tr>
+  <td>10/12/2026, 19:40</td><td><span class="badge pass">passou</span></td><td>20 it/s</td>
+  <td>92 ms</td><td>0.00%</td><td>20.788</td>
+  <td>agendado</td>
+  <td><a href="runs/202612102240-load-48663526913/dashboard.html">relatório</a> <a href="https://github.com/nxbrv/k6-performance-tests/actions/runs/48663526913">run</a></td>
+</tr><tr>
   <td>09/12/2026, 17:56</td><td><span class="badge pass">passou</span></td><td>20 it/s</td>
   <td>94 ms</td><td>0.00%</td><td>20.788</td>
   <td>agendado</td>
@@ -172,6 +177,6 @@
   <td><a href="runs/202612062342-soak-47717842770/dashboard.html">relatório</a> <a href="https://github.com/nxbrv/k6-performance-tests/actions/runs/47717842770">run</a></td>
 </tr></tbody></table></details>
 </section>
-<footer>Gerado por <code>scripts/pages/build-site.mjs</code> a partir de 7 execuções.
+<footer>Gerado por <code>scripts/pages/build-site.mjs</code> a partir de 8 execuções.
 Os gráficos comparam execuções entre si: compare só pontos com a mesma taxa base.</footer>
 </main></body></html>
