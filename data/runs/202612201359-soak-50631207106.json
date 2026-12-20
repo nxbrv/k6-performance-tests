@@ -1,0 +1,29 @@
+{
+  "id": "202612201359-soak-50631207106",
+  "date": "2026-12-20T13:59:11.000Z",
+  "runId": "50631207106",
+  "runUrl": "https://github.com/nxbrv/k6-performance-tests/actions/runs/50631207106",
+  "event": "schedule",
+  "sha": "3e2070c64eb75e7444167fa0346e9e00f4c4e293",
+  "dashboard": "runs/202612201359-soak-50631207106/dashboard.html",
+  "test": "soak",
+  "baseRate": 20,
+  "durationS": 1803,
+  "status": "pass",
+  "thresholds": {
+    "total": 8,
+    "failed": []
+  },
+  "global": {
+    "requests": 108001,
+    "rps": 59.89902303779957,
+    "p95": 101.13886,
+    "p95Limit": 800,
+    "avg": 26.20485012261919,
+    "max": 287.506449,
+    "errorRate": 0,
+    "checksRate": 1,
+    "dropped": 0
+  },
+  "scenarios": {}
+}
