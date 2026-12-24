@@ -1,0 +1,29 @@
+{
+  "id": "202612241353-load-51597718071",
+  "date": "2026-12-24T13:53:35.000Z",
+  "runId": "51597718071",
+  "runUrl": "https://github.com/nxbrv/k6-performance-tests/actions/runs/51597718071",
+  "event": "schedule",
+  "sha": "3e2070c64eb75e7444167fa0346e9e00f4c4e293",
+  "dashboard": "runs/202612241353-load-51597718071/dashboard.html",
+  "test": "load",
+  "baseRate": 20,
+  "durationS": 391,
+  "status": "pass",
+  "thresholds": {
+    "total": 8,
+    "failed": []
+  },
+  "global": {
+    "requests": 20788,
+    "rps": 53.12538593958592,
+    "p95": 95.59181545,
+    "p95Limit": 800,
+    "avg": 22.181823608572245,
+    "max": 256.270475,
+    "errorRate": 0,
+    "checksRate": 1,
+    "dropped": 0
+  },
+  "scenarios": {}
+}
